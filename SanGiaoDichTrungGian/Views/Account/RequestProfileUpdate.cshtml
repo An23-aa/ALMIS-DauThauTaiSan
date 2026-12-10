@@ -1,0 +1,167 @@
+@model SanGiaoDichTrungGian.Models.RequestProfileUpdateViewModel
+@{
+    ViewData["Title"] = "Gửi Yêu Cầu Thay Đổi Thông Tin Tài Khoản";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <!-- NÚT QUAY LẠI -->
+            <div class="mb-3">
+                <a asp-action="Profile" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Quay lại Hồ Sơ
+                </a>
+            </div>
+
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                <!-- HEADER CARD -->
+                <div class="p-4 text-white" style="background: linear-gradient(135deg, #1e1b4b 0%, #3730a3 100%);">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="bg-warning text-dark p-3 rounded-circle fs-3 shadow-sm">
+                            <i class="bi bi-person-gear"></i>
+                        </div>
+                        <div>
+                            <span class="badge bg-warning text-dark px-3 py-1 rounded-pill mb-1 fw-bold">QUY TRÌNH KIỂM DUYỆT PHÁP LÝ AML</span>
+                            <h4 class="fw-bold mb-1">Yêu Cầu Cập Nhật Thông Tin Định Danh</h4>
+                            <p class="text-white-50 small mb-0">
+                                Mọi thay đổi về thông tin công dân và tài khoản ngân hàng phải được Admin kiểm duyệt đối soát trước khi có hiệu lực.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <!-- THÔNG BÁO CẢNH BÁO AN NINH -->
+                    <div class="alert alert-info border-0 rounded-3 mb-4 small">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-shield-exclamation fs-4 me-3 text-primary"></i>
+                            <div>
+                                <strong>Lưu ý quan trọng:</strong> Vì lý do an toàn cho các giao dịch ký quỹ tài sản số, bạn không thể tự ý sửa đổi ngay thông tin định danh. Vui lòng cung cấp chính xác thông tin mới và lý do cụ thể để Ban Quản Trị đối soát và phê duyệt trong vòng 24h.
+                            </div>
+                        </div>
+                    </div>
+
+                    <form asp-action="RequestProfileUpdate" method="post" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3 mb-4"></div>
+
+                        <!-- 1. THÔNG TIN CÁ NHÂN & CCCD MỚI -->
+                        <h5 class="fw-bold text-dark border-bottom pb-2 mb-3">
+                            <i class="bi bi-card-checklist text-primary me-2"></i>1. Thông Tin Công Dân Mới (CCCD)
+                        </h5>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Họ và tên mới (theo CCCD) <span class="text-danger">*</span></label>
+                                <input asp-for="HoVaTen" class="form-control" placeholder="NGUYỄN VĂN A" required />
+                                <span asp-validation-for="HoVaTen" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Số CCCD mới (12 số chuẩn Bộ Công An) <span class="text-danger">*</span></label>
+                                <input asp-for="SoCCCD" class="form-control font-monospace fw-bold text-primary" maxlength="12" placeholder="079200883932" required />
+                                <span asp-validation-for="SoCCCD" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Ngày tháng năm sinh <span class="text-danger">*</span></label>
+                                <input asp-for="NgaySinh" type="date" class="form-control" required />
+                                <span asp-validation-for="NgaySinh" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Số điện thoại liên lạc mới <span class="text-danger">*</span></label>
+                                <input asp-for="SoDienThoai" class="form-control font-monospace" placeholder="0815393932" required />
+                                <span asp-validation-for="SoDienThoai" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Nơi cấp CCCD</label>
+                                <input asp-for="NoiCapCCCD" class="form-control" placeholder="Cục Cảnh sát QLHC về TTXH" />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Địa chỉ thường trú mới</label>
+                                <input asp-for="DiaChiThuongTru" class="form-control" placeholder="Số nhà, đường, phường, quận/huyện, tỉnh/thành" />
+                            </div>
+                        </div>
+
+                        <!-- 2. THÔNG TIN NGÂN HÀNG THỤ HƯỞNG MỚI -->
+                        <h5 class="fw-bold text-dark border-bottom pb-2 mb-3">
+                            <i class="bi bi-bank2 text-success me-2"></i>2. Thông Tin Tài Khoản Ngân Hàng Mới
+                        </h5>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Ngân hàng thụ hưởng</label>
+                                <select asp-for="TenNganHang" class="form-select">
+                                    <option value="Ví Điện Tử MoMo">Ví Điện Tử MoMo</option>
+                                    <option value="MBBank">MBBank (Ngân hàng Quân Đội)</option>
+                                    <option value="Vietcombank">Vietcombank</option>
+                                    <option value="Techcombank">Techcombank</option>
+                                    <option value="VietinBank">VietinBank</option>
+                                    <option value="BIDV">BIDV</option>
+                                    <option value="ACB">ACB (Á Châu)</option>
+                                    <option value="TPBank">TPBank</option>
+                                    <option value="VPBank">VPBank</option>
+                                    <option value="Agribank">Agribank</option>
+                                    <option value="Ví Điện Tử ZaloPay">Ví Điện Tử ZaloPay</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Số tài khoản ngân hàng</label>
+                                <input asp-for="SoTaiKhoanNganHang" class="form-control font-monospace" placeholder="0815393932" />
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Tên chủ tài khoản ngân hàng</label>
+                                <input asp-for="TenChuTaiKhoan" class="form-control font-monospace text-uppercase fw-bold" placeholder="HOANG AN" />
+                                <div class="form-text small" style="font-size: 0.75rem;">Phải trùng 100% với Họ và tên CCCD mới.</div>
+                            </div>
+                        </div>
+
+                        <!-- 3. TẢI ẢNH CCCD MỚI (NẾU CÓ THAY ĐỔI CCCD) -->
+                        <h5 class="fw-bold text-dark border-bottom pb-2 mb-3">
+                            <i class="bi bi-camera text-info me-2"></i>3. Ảnh eKYC 2 Mặt Thẻ CCCD Mới (Không bắt buộc nếu chỉ đổi SĐT/Ngân hàng)
+                        </h5>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Ảnh mặt trước thẻ CCCD</label>
+                                <input asp-for="FileAnhCCCDMatTruoc" type="file" class="form-control" accept="image/*" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Ảnh mặt sau thẻ CCCD</label>
+                                <input asp-for="FileAnhCCCDMatSau" type="file" class="form-control" accept="image/*" />
+                            </div>
+                        </div>
+
+                        <!-- 4. LÝ DO XIN THAY ĐỔI (BẮT BUỘC) -->
+                        <h5 class="fw-bold text-dark border-bottom pb-2 mb-3">
+                            <i class="bi bi-chat-left-quote text-warning me-2"></i>4. Lý Do Yêu Cầu Thay Đổi Thông Tin <span class="text-danger">*</span>
+                        </h5>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold">Nêu rõ lý do cần cập nhật hồ sơ:</label>
+                            <textarea asp-for="LyDoThayDoi" class="form-control" rows="3" placeholder="Ví dụ: Đổi số CCCD sang thẻ gắn chip mới; Hoặc thay đổi số tài khoản ngân hàng giao dịch chính; v.v." required></textarea>
+                            <span asp-validation-for="LyDoThayDoi" class="text-danger small"></span>
+                        </div>
+
+                        <!-- NÚT GỬI DUYỆT -->
+                        <div class="d-flex justify-content-end gap-2">
+                            <a asp-action="Profile" class="btn btn-secondary px-4 py-2 rounded-3">Hủy bỏ</a>
+                            <button type="submit" class="btn btn-primary fw-bold px-4 py-2 rounded-3 shadow">
+                                <i class="bi bi-send-check me-1"></i> Gửi Yêu Cầu Để Admin Phê Duyệt
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

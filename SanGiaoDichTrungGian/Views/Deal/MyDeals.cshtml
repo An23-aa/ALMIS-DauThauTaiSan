@@ -1,0 +1,130 @@
+@model IEnumerable<SanGiaoDichTrungGian.Models.HopDong>
+@{
+    ViewData["Title"] = "Hợp Đồng Bàn Giao Của Tôi";
+    long currentUserId = ViewBag.CurrentUserId ?? 0;
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">Hợp Đồng & Tiến Độ Bàn Giao Sản Phẩm Số</h3>
+            <p class="text-secondary small mb-0">Theo dõi tiến độ, kiểm thử mã nguồn và nghiệm thu bàn giao kỹ thuật</p>
+        </div>
+        <a asp-action="Create" class="btn btn-primary fw-bold shadow">
+            <i class="bi bi-file-earmark-plus me-1"></i> Lập Hợp Đồng Mới
+        </a>
+    </div>
+
+    <div class="card border-0 shadow rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Mã Hợp Đồng</th>
+                        <th>Vai Trò Của Bạn</th>
+                        <th>Tên Dự Án / Sản Phẩm Số</th>
+                        <th>Đối Tác Nghiệm Thu</th>
+                        <th>Giá Trị Hợp Đồng</th>
+                        <th>Trạng Thái Tiến Độ</th>
+                        <th class="pe-4 text-end">Thao Tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var deal in Model)
+                        {
+                            bool isBuyer = (deal.MaNguoiMua == currentUserId);
+                            bool isSeller = (deal.MaNguoiBan == currentUserId);
+                            var partner = isBuyer ? deal.NguoiBan : deal.NguoiMua;
+
+                            <tr>
+                                <td class="ps-4">
+                                    <span class="fw-bold font-monospace text-primary">@deal.MaLinkGiaoDich</span>
+                                    <div class="text-secondary small" style="font-size: 0.75rem;">@deal.NgayTao.ToString("dd/MM/yyyy HH:mm")</div>
+                                </td>
+                                <td>
+                                    @if (isBuyer)
+                                    {
+                                        <span class="badge bg-success bg-opacity-10 text-success border border-success">
+                                            <i class="bi bi-cart-check me-1"></i> Bên Đặt Hàng (Client)
+                                        </span>
+                                    }
+                                    else if (isSeller)
+                                    {
+                                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary">
+                                            <i class="bi bi-code-slash me-1"></i> Bên Bàn Giao (Dev)
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Người Tạo</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-dark">@deal.TieuDe</div>
+                                    <span class="badge bg-light text-secondary border small">@deal.LoaiTaiSan</span>
+                                </td>
+                                <td>
+                                    @if (partner != null)
+                                    {
+                                        <div class="fw-semibold text-dark small">@partner.HoVaTen</div>
+                                        <div class="text-secondary small">@partner.Email</div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small fst-italic">Đang chờ đối tác liên kết</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-success font-monospace">@deal.TongTien.ToString("N0") VNĐ</div>
+                                </td>
+                                <td>
+                                    @switch (deal.TrangThai)
+                                    {
+                                        case "CHO_KY_HOP_DONG":
+                                        case "CHO_KHOA_QUY":
+                                            <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i> Chờ Kích Hoạt Dự Án</span>
+                                            break;
+                                        case "DANG_THUC_HIEN":
+                                            <span class="badge bg-info text-dark"><i class="bi bi-gear-wide-connected me-1"></i> Đang Bàn Giao Source</span>
+                                            break;
+                                        case "CHO_NGHIEM_THU":
+                                            <span class="badge bg-primary"><i class="bi bi-clock-history me-1"></i> Đang Kiểm Thử (UAT)</span>
+                                            break;
+                                        case "HOAN_TAT":
+                                            <span class="badge bg-success"><i class="bi bi-patch-check-fill me-1"></i> Nghiệm Thu Đạt Chuẩn</span>
+                                            break;
+                                        case "TRANH_CHAP":
+                                            <span class="badge bg-danger"><i class="bi bi-exclamation-triangle me-1"></i> Yêu Cầu Chỉnh Sửa / Báo Lỗi</span>
+                                            break;
+                                        default:
+                                            <span class="badge bg-secondary">@deal.TrangThai</span>
+                                            break;
+                                    }
+                                </td>
+                                <td class="pe-4 text-end">
+                                    <a asp-action="Detail" asp-route-code="@deal.MaLinkGiaoDich" class="btn btn-sm btn-outline-primary fw-semibold">
+                                        Xem Chi Tiết <i class="bi bi-arrow-right ms-1"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-secondary">
+                                <i class="bi bi-folder2-open display-4 d-block text-secondary mb-2"></i>
+                                Chưa có hợp đồng bàn giao nào được ghi nhận.<br />
+                                <a asp-action="Create" class="btn btn-primary btn-sm mt-3 fw-bold">
+                                    <i class="bi bi-file-earmark-plus me-1"></i> Thiết Lập Hợp Đồng Đầu Tiên
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

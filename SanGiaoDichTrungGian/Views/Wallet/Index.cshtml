@@ -1,0 +1,369 @@
+@{
+    ViewData["Title"] = "Quản Lý Ví Tiền & Biến Động Sổ Cái";
+    var user = ViewBag.User as SanGiaoDichTrungGian.Models.NguoiDung;
+    var wallet = ViewBag.Wallet as SanGiaoDichTrungGian.Models.ViTien;
+    var ledgerList = ViewBag.LedgerList as List<SanGiaoDichTrungGian.Models.BienDongSoCai>;
+}
+
+<div class="container py-4">
+    <!-- FLASH MESSAGES -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2 fs-5 align-middle"></i>
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2 fs-5 align-middle"></i>
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- THẺ SỐ DƯ TỔNG QUAN -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card border-0 shadow rounded-4 p-4 text-white" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%);">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-white-50 small text-uppercase fw-bold">Số Dư Khả Dụng (Sẵn Sàng Giao Dịch)</span>
+                    <i class="bi bi-wallet2 fs-3 text-warning"></i>
+                </div>
+                <h2 class="display-6 fw-bold mb-3 font-monospace">@((wallet?.SoDuKhaDung ?? 0).ToString("N0")) <span class="fs-5">VNĐ</span></h2>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-warning fw-bold px-3 py-2" data-bs-toggle="modal" data-bs-target="#depositModal">
+                        <i class="bi bi-qr-code-scan me-1"></i> Nạp Tiền VietQR
+                    </button>
+                    <button class="btn btn-outline-light fw-bold px-3 py-2" data-bs-toggle="modal" data-bs-target="#withdrawModal">
+                        <i class="bi bi-bank me-1"></i> Rút Về Ngân Hàng
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow rounded-4 p-4 text-white" style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-white-50 small text-uppercase fw-bold">Số Dư Ký Quỹ Đang Khóa (Két Trung Gian)</span>
+                    <i class="bi bi-shield-lock-fill fs-3 text-info"></i>
+                </div>
+                <h2 class="display-6 fw-bold mb-3 font-monospace text-warning">@((wallet?.SoDuTamKhoa ?? 0).ToString("N0")) <span class="fs-5">VNĐ</span></h2>
+                <div class="text-white-50 small">
+                    <i class="bi bi-info-circle me-1"></i> Tiền đang được bảo vệ trong két bảo đảm của sàn cho các hợp đồng đang thực hiện hoặc chờ nghiệm thu.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TÀI KHOẢN NGÂN HÀNG LIÊN KẾT KYC -->
+    <div class="card border-0 shadow rounded-4 mb-4">
+        <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center">
+                <div class="bg-primary bg-opacity-10 text-primary p-3 rounded-circle me-3">
+                    <i class="bi bi-bank2 fs-3"></i>
+                </div>
+                <div>
+                    <div class="fw-bold text-dark fs-6">Tài Khoản Ngân Hàng Thụ Hưởng Định Danh Chính Chủ</div>
+                    <div class="text-secondary small">
+                        Ngân hàng: <strong>@(user?.TenNganHang)</strong> | Số TK: <strong class="font-monospace text-primary">@(user?.SoTaiKhoanNganHang)</strong> | Tên chủ TK: <strong>@(user?.TenChuTaiKhoan)</strong>
+                    </div>
+                </div>
+            </div>
+            <span class="badge bg-success bg-opacity-25 text-success border border-success px-3 py-2">
+                <i class="bi bi-shield-check me-1"></i> Đã Xác Thực Khớp Với CCCD
+            </span>
+        </div>
+    </div>
+
+    <!-- DANH SÁCH LỆNH RÚT TIỀN CỦA BẠN (NẾU CÓ) -->
+    @if (ViewBag.WithdrawalRequests != null && ((IEnumerable<SanGiaoDichTrungGian.Models.YeuCauRutTien>)ViewBag.WithdrawalRequests).Any())
+    {
+        var withdrawList = (IEnumerable<SanGiaoDichTrungGian.Models.YeuCauRutTien>)ViewBag.WithdrawalRequests;
+        <div class="card border-0 shadow rounded-4 mb-4 overflow-hidden">
+            <div class="card-header bg-white p-4 border-bottom d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-danger text-white px-2 py-1 rounded-3">Payout Status</span>
+                    <h5 class="fw-bold text-dark mb-0">Lịch Sử Lệnh Rút Tiền Của Bạn</h5>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small text-secondary">
+                            <tr>
+                                <th class="ps-4">Mã Lệnh</th>
+                                <th>Số Tiền</th>
+                                <th>Phương Thức & Nhận Tiền</th>
+                                <th>Thời Gian Tạo</th>
+                                <th>Trạng Thái Giải Ngân</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var req in withdrawList)
+                            {
+                                <tr>
+                                    <td class="ps-4 font-monospace fw-bold text-dark">#RUT-@req.MaYeuCau</td>
+                                    <td class="fw-bold font-monospace text-danger fs-6">-@req.SoTien.ToString("N0") VNĐ</td>
+                                    <td>
+                                        @if (req.PhuongThuc == "MOMO")
+                                        {
+                                            <span class="badge text-white px-2 py-1 rounded-3" style="background-color: #d82d8b;">MoMo</span>
+                                            <span class="font-monospace text-dark ms-1">@req.SoDienThoaiMoMo</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-primary text-white px-2 py-1 rounded-3">@req.TenNganHang</span>
+                                            <span class="font-monospace text-dark ms-1">@req.SoTaiKhoanNganHang</span>
+                                        }
+                                    </td>
+                                    <td class="small text-secondary">@req.ThoiDiemTao.AddHours(7).ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>
+                                        @if (req.TrangThai == "CHO_DUYET")
+                                        {
+                                            <span class="badge bg-warning text-dark px-3 py-2 rounded-pill">
+                                                <i class="bi bi-hourglass-split me-1"></i> Đang chờ Admin quét mã giải ngân
+                                            </span>
+                                        }
+                                        else if (req.TrangThai == "DA_GIAI_NGAN")
+                                        {
+                                            <span class="badge bg-success text-white px-3 py-2 rounded-pill">
+                                                <i class="bi bi-check2-circle me-1"></i> Đã giải ngân thành công
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger text-white px-3 py-2 rounded-pill">
+                                                <i class="bi bi-x-circle me-1"></i> Bị từ chối (Đã hoàn tiền)
+                                            </span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- LỊCH SỬ BIẾN ĐỘNG SỔ CÁI -->
+    <div class="card border-0 shadow rounded-4">
+        <div class="card-header bg-white p-4 border-bottom">
+            <h5 class="fw-bold text-dark mb-0">
+                <i class="bi bi-journal-text text-secondary me-2"></i>Nhật Ký Biến Động Sổ Cái Tài Chính (Ledger Audit)
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Thời Gian</th>
+                            <th>Loại Biến Động</th>
+                            <th>Số Tiền</th>
+                            <th>Số Dư Khả Dụng Sau</th>
+                            <th class="pe-4">Diễn Giải Nội Dung</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (ledgerList != null && ledgerList.Any())
+                        {
+                            foreach (var item in ledgerList)
+                            {
+                                bool isPositive = item.SoTien > 0 && item.LoaiBienDong != "KHOA_KY_QUY";
+                                <tr>
+                                    <td class="ps-4 text-secondary small font-monospace">@item.ThoiDiemTao.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                                    <td>
+                                        <span class="badge @(isPositive ? "bg-success" : "bg-warning text-dark")">@item.LoaiBienDong</span>
+                                    </td>
+                                    <td class="fw-bold font-monospace @(isPositive ? "text-success" : "text-danger")">
+                                        @(isPositive ? "+" : "")@item.SoTien.ToString("N0") VNĐ
+                                    </td>
+                                    <td class="font-monospace fw-semibold">@item.SoDuSau.ToString("N0") VNĐ</td>
+                                    <td class="pe-4 text-secondary small">@item.GhiChu</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-secondary">
+                                    Chưa có giao dịch biến động số cái nào.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL NẠP TIỀN -->
+<div class="modal fade" id="depositModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title fw-bold"><i class="bi bi-qr-code-scan me-2"></i>Nạp Tiền Vào Ví Sàn Ký Quỹ</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="DepositCheckout" method="get">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Nhập số tiền muốn nạp (VNĐ):</label>
+                        <input type="number" name="amount" class="form-control form-control-lg font-monospace fw-bold text-success" value="100000" min="2000" step="1000" required />
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementsByName('amount')[0].value=2000">2.000đ</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementsByName('amount')[0].value=50000">50.000đ</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementsByName('amount')[0].value=200000">200.000đ</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementsByName('amount')[0].value=500000">500.000đ</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementsByName('amount')[0].value=1000000">1.000.000đ</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementsByName('amount')[0].value=2000000">2.000.000đ</button>
+                    </div>
+                    <div class="alert alert-light border small">
+                        <i class="bi bi-qr-code text-success me-1"></i> Sau khi nhấn tiếp tục, hệ thống sẽ tạo <strong>Mã VietQR động Napas 24/7</strong> theo số tiền bạn chọn để quét mã chuyển tiền qua App Ngân Hàng.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-success fw-bold px-4">
+                        <i class="bi bi-qr-code-scan me-1"></i> Tạo Mã VietQR Nạp Tiền
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL RÚT TIỀN (HỖ TRỢ VÍ MOMO & NGÂN HÀNG - MIN 2.000 VNĐ) -->
+<div class="modal fade" id="withdrawModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow overflow-hidden">
+            <style>
+                #withdrawModal .nav-link.active#momo-tab { background-color: #d82d8b !important; color: white !important; }
+                #withdrawModal .nav-link.active#bank-tab { background-color: #2563eb !important; color: white !important; }
+                #withdrawModal .nav-link:not(.active) { background-color: transparent !important; color: #475569 !important; border: 1px solid #cbd5e1; }
+            </style>
+            <div class="modal-header text-white" style="background: linear-gradient(135deg, #a50064 0%, #d82d8b 100%);">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-white text-danger fw-bold px-2 py-1 fs-6 rounded-3">MoMo & Bank</span>
+                    <h5 class="modal-title fw-bold mb-0">Rút Tiền Giải Ngân 24/7</h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <!-- TABS CHỌN PHƯƠNG THỨC RÚT TIỀN -->
+            <div class="p-3 pb-0 bg-light border-bottom">
+                <ul class="nav nav-pills nav-fill gap-2" id="withdrawTab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active fw-bold rounded-3" id="momo-tab" data-bs-toggle="pill" data-bs-target="#momo-pane" type="button" role="tab">
+                            <i class="bi bi-wallet-fill me-1"></i> Rút Về Ví MoMo (24/7 Tức thì)
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-bold rounded-3" id="bank-tab" data-bs-toggle="pill" data-bs-target="#bank-pane" type="button" role="tab">
+                            <i class="bi bi-bank me-1"></i> Rút Về Ngân Hàng
+                        </button>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="tab-content" id="withdrawTabContent">
+                <!-- TAB 1: RÚT VỀ VÍ MOMO -->
+                <div class="tab-pane fade show active" id="momo-pane" role="tabpanel">
+                    <form asp-action="Withdraw" method="post" onsubmit="return validateWithdraw('momoAmountInput')">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="payoutMethod" value="MOMO" />
+                        <div class="modal-body p-4">
+                            <div class="p-3 rounded-3 mb-3 small border" style="background-color: #fdf2f8;">
+                                <div class="d-flex align-items-center mb-1">
+                                    <span class="badge px-2 py-1 me-2 text-white fw-bold" style="background-color: #d82d8b;">MOMO PAY</span>
+                                    <strong class="text-dark">Rút tiền trực tiếp về Ví MoMo 24/7</strong>
+                                </div>
+                                <div class="text-secondary">Chủ ví MoMo nhận tiền: <strong class="text-dark">@(user?.HoVaTen)</strong></div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Số điện thoại Ví MoMo <span class="text-danger">*</span>:</label>
+                                <input type="text" name="momoPhone" class="form-control font-monospace fw-bold text-danger" value="@(string.IsNullOrEmpty(user?.SoDienThoai) ? "0815393932" : user?.SoDienThoai)" placeholder="0815393932" required />
+                                <div class="form-text small" style="font-size: 0.75rem;">Mặc định lấy theo SĐT đăng ký của bạn.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Số tiền muốn rút về MoMo (VNĐ):</label>
+                                <input type="number" name="amount" id="momoAmountInput" class="form-control form-control-lg font-monospace fw-bold text-danger" value="2000" min="2000" step="1000" required />
+                                <div class="form-text small">Tối thiểu: <strong class="text-success">2.000 VNĐ</strong> &bull; Số dư khả dụng hiện có: <strong class="text-primary">@((wallet?.SoDuKhaDung ?? 0).ToString("N0")) VNĐ</strong></div>
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2 mb-2">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('momoAmountInput').value=2000">2.000đ</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('momoAmountInput').value=50000">50.000đ</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('momoAmountInput').value=100000">100.000đ</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('momoAmountInput').value=500000">500.000đ</button>
+                                <button type="button" class="btn btn-outline-danger btn-sm fw-bold" onclick="document.getElementById('momoAmountInput').value=@((long)(wallet?.SoDuKhaDung ?? 0))">Rút Toàn Bộ</button>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                            <button type="submit" class="btn text-white fw-bold px-4" style="background: linear-gradient(135deg, #a50064 0%, #d82d8b 100%);">
+                                <i class="bi bi-wallet-fill me-1"></i> Rút Về MoMo Ngay
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- TAB 2: RÚT VỀ TÀI KHOẢN NGÂN HÀNG -->
+                <div class="tab-pane fade" id="bank-pane" role="tabpanel">
+                    <form asp-action="Withdraw" method="post" onsubmit="return validateWithdraw('bankAmountInput')">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="payoutMethod" value="BANK" />
+                        <div class="modal-body p-4">
+                            <div class="p-3 bg-light rounded-3 mb-3 small">
+                                <div>Thụ hưởng: <strong>@(user?.TenChuTaiKhoan ?? user?.HoVaTen)</strong></div>
+                                <div>Ngân hàng: <strong>@(user?.TenNganHang ?? "Chưa liên kết")</strong> - STK: <strong class="font-monospace text-primary">@(user?.SoTaiKhoanNganHang ?? "Chưa có")</strong></div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Số tiền muốn rút về tài khoản (VNĐ):</label>
+                                <input type="number" name="amount" id="bankAmountInput" class="form-control form-control-lg font-monospace fw-bold" value="2000" min="2000" step="1000" required />
+                                <div class="form-text small">Tối thiểu: <strong class="text-success">2.000 VNĐ</strong> &bull; Số dư khả dụng hiện có: <strong class="text-primary">@((wallet?.SoDuKhaDung ?? 0).ToString("N0")) VNĐ</strong></div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 mb-2">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('bankAmountInput').value=2000">2.000đ</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('bankAmountInput').value=50000">50.000đ</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('bankAmountInput').value=100000">100.000đ</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('bankAmountInput').value=500000">500.000đ</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('bankAmountInput').value=@((long)(wallet?.SoDuKhaDung ?? 0))">Rút Toàn Bộ</button>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                            <button type="submit" class="btn btn-primary fw-bold px-4">Xác Nhận Rút Tiền Ngân Hàng</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function validateWithdraw(inputId) {
+        const input = document.getElementById(inputId);
+        const val = parseFloat(input.value);
+        const maxBalance = @((double)(wallet?.SoDuKhaDung ?? 0));
+        if (isNaN(val) || val < 2000) {
+            alert("Số tiền rút tối thiểu là 2.000 VNĐ!");
+            return false;
+        }
+        if (val > maxBalance) {
+            alert("Số dư khả dụng hiện tại của bạn (" + maxBalance.toLocaleString('vi-VN') + " đ) không đủ để rút " + val.toLocaleString('vi-VN') + " đ. Vui lòng nạp thêm tiền hoặc rút số tiền nhỏ hơn!");
+            return false;
+        }
+        return true;
+    }
+</script>

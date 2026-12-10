@@ -1,0 +1,322 @@
+@model SanGiaoDichTrungGian.Controllers.DepositOrder
+@{
+    ViewData["Title"] = "Cổng Thanh Toán Nạp Tiền VietQR 24/7";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- NÚT QUAY LẠI -->
+            <div class="mb-3">
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Quay lại Ví tiền
+                </a>
+            </div>
+
+            <!-- CARD THANH TOÁN CHÍNH -->
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                <!-- HEADER CARD -->
+                <div class="p-4 text-white text-center" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);">
+                    <div class="d-flex justify-content-center align-items-center gap-2 mb-2">
+                        <span class="badge bg-success px-3 py-2 fs-6 rounded-pill">
+                            <i class="bi bi-shield-fill-check me-1"></i> Cổng Chuyển Khoản Napas 247 Thật
+                        </span>
+                        <span class="badge bg-danger px-3 py-2 fs-6 rounded-pill" id="countdownBadge">
+                            <i class="bi bi-clock-history me-1"></i> <span id="countdownTimer">15:00</span>
+                        </span>
+                    </div>
+                    <h3 class="fw-bold mb-1">Quét Mã VietQR Nạp Tiền Tự Động Khớp Lệnh</h3>
+                    <p class="text-white-50 small mb-0">Hệ thống tự động lắng nghe giao dịch từ MBBank và tự động cộng tiền ngay tức thì</p>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <!-- KHUNG THÔNG BÁO TỰ ĐỘNG CỘNG TIỀN THÀNH CÔNG (ẨN MẶC ĐỊNH) -->
+                    <div id="successOverlay" class="alert alert-success border-2 border-success rounded-4 p-4 text-center shadow-lg mb-4 d-none">
+                        <div class="display-5 text-success mb-2">
+                            <i class="bi bi-check-circle-fill"></i>
+                        </div>
+                        <h4 class="fw-bold text-success mb-1" id="successHeading">NẠP TIỀN THÀNH CÔNG!</h4>
+                        <p class="mb-2 text-dark fs-5" id="successMessage">Hệ thống đã nhận được tiền từ ngân hàng và đã tự động cộng vào ví của bạn.</p>
+                        <div class="spinner-border spinner-border-sm text-success me-2" role="status"></div>
+                        <span class="small text-muted">Đang chuyển hướng về trang ví tiền...</span>
+                    </div>
+
+                    <div class="row g-4 align-items-center" id="mainPaymentArea">
+                        <!-- CỘT MÃ QR -->
+                        <div class="col-md-5 text-center">
+                            <div class="p-3 bg-white border border-2 border-primary border-opacity-25 rounded-4 shadow-sm position-relative">
+                                <img src="@Model.QrUrl" alt="VietQR Napas 247" class="img-fluid rounded-3" id="vietQrImage" style="max-height: 280px;" />
+                                <div class="mt-2 text-muted small fw-semibold">
+                                    <i class="bi bi-upc-scan text-primary me-1"></i> Quét bằng App Ngân Hàng bất kỳ
+                                </div>
+                            </div>
+
+                            <!-- RADAR AUTO-CHECK LẮNG NGHE TỰ ĐỘNG -->
+                            <div class="mt-3">
+                                <div class="p-2 px-3 bg-light rounded-pill border d-inline-flex align-items-center gap-2 shadow-sm" id="radarBox">
+                                    <span class="spinner-grow spinner-grow-sm text-success" role="status"></span>
+                                    <span class="small fw-bold text-dark" id="radarText">Đang tự động check tiền từ MBBank...</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CỘT THÔNG TIN CHUYỂN KHOẢN -->
+                        <div class="col-md-7">
+                            <h5 class="fw-bold text-dark mb-3 border-bottom pb-2">
+                                <i class="bi bi-receipt text-primary me-2"></i>Thông Tin Chuyển Khoản Chi Tiết
+                            </h5>
+
+                            <!-- SỐ TIỀN CẦN NẠP -->
+                            <div class="p-3 rounded-3 mb-3 bg-success bg-opacity-10 border border-success border-opacity-25">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="text-muted small">Số tiền cần chuyển:</div>
+                                        <div class="fs-3 fw-bold text-success font-monospace" id="amountVal">@Model.Amount.ToString("N0") VNĐ</div>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-success rounded-pill px-3" onclick="copyToClipboard('@((long)Model.Amount)', 'Đã sao chép số tiền!')">
+                                        <i class="bi bi-copy me-1"></i> Copy
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- DANH SÁCH CHI TIẾT -->
+                            <div class="list-group list-group-flush mb-3">
+                                <!-- NGÂN HÀNG -->
+                                <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                    <span class="text-secondary small">Ngân hàng thụ hưởng:</span>
+                                    <span class="fw-bold text-dark text-end">@Model.BankName</span>
+                                </div>
+
+                                <!-- CHỦ TÀI KHOẢN -->
+                                <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                    <span class="text-secondary small">Chủ tài khoản:</span>
+                                    <span class="fw-bold text-dark text-uppercase">@Model.AccountHolder</span>
+                                </div>
+
+                                <!-- SỐ TÀI KHOẢN -->
+                                <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="text-secondary small">Số tài khoản:</div>
+                                        <div class="fw-bold font-monospace fs-5 text-primary" id="stkVal">@Model.AccountNumber</div>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="copyToClipboard('@Model.AccountNumber', 'Đã sao chép số tài khoản!')">
+                                        <i class="bi bi-copy me-1"></i> Copy STK
+                                    </button>
+                                </div>
+
+                                <!-- NỘI DUNG CHUYỂN KHOẢN -->
+                                <div class="list-group-item px-0 d-flex justify-content-between align-items-center bg-warning bg-opacity-10 p-2 rounded-3 border-0 mt-2">
+                                    <div>
+                                        <div class="text-muted small fw-bold text-danger">
+                                            <i class="bi bi-exclamation-triangle-fill me-1"></i> Nội dung chuyển khoản (Bắt buộc giữ nguyên để tự động check):
+                                        </div>
+                                        <div class="fw-bold font-monospace fs-6 text-dark" id="memoVal">@Model.TransferMemo</div>
+                                    </div>
+                                    <button class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3" onclick="copyToClipboard('@Model.TransferMemo', 'Đã sao chép nội dung chuyển khoản!')">
+                                        <i class="bi bi-copy me-1"></i> Copy Memo
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- LƯU Ý PHÁP LÝ & AN TOÀN -->
+                            <div class="alert alert-secondary small mb-3 p-3 rounded-3">
+                                <i class="bi bi-info-circle-fill text-primary me-1"></i> <strong>Cơ chế tự động:</strong>
+                                Bạn chỉ cần chuyển khoản đúng nội dung <code>@Model.TransferMemo</code>. Hệ thống sẽ **tự động kiểm tra liên tục mỗi 2 giây** và tự động cộng tiền vào tài khoản ngay khi ngân hàng xử lý.
+                            </div>
+
+                            <!-- NÚT BỔ TRỢ TEST VÀ XÁC NHẬN -->
+                            <div class="d-grid gap-2">
+                                <button type="button" class="btn btn-success btn-lg fw-bold rounded-pill shadow-sm py-3" id="btnConfirmPayment" onclick="triggerConfirmPayment()">
+                                    <i class="bi bi-check2-circle me-1 fs-5"></i> Tôi Đã Chuyển Khoản Xong (Kiểm Tra Ngay)
+                                </button>
+                                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill py-2" onclick="simulateBankTransfer()">
+                                    <i class="bi bi-broadcast me-1"></i> Mô Phỏng Ngân Hàng Bắn Tiền Tự Động (Test Webhook / Auto-Check)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FOOTER -->
+                <div class="card-footer bg-light p-3 text-center text-muted small border-top">
+                    Mã phiên giao dịch: <strong class="font-monospace text-dark">@Model.TxCode</strong> &bull; Tự động hóa 100% qua chuẩn VietQR Napas 24/7.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ANTI-FORGERY TOKEN DÀNH CHO AJAX POST -->
+@Html.AntiForgeryToken()
+
+<!-- TOAST THÔNG BÁO SAO CHÉP -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080">
+    <div id="copyToast" class="toast align-items-center text-bg-dark border-0 rounded-3 shadow" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toastMessage">
+                <i class="bi bi-check-circle-fill text-success me-2"></i> Đã sao chép thành công!
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const txCode = "@Model.TxCode";
+        let isChecking = true;
+        let checkCounter = 0;
+
+        // Sao chép nội dung vào Clipboard
+        function copyToClipboard(text, msg) {
+            navigator.clipboard.writeText(text).then(function () {
+                showToast(msg);
+            }).catch(function () {
+                const tempInput = document.createElement("input");
+                tempInput.value = text;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand("copy");
+                document.body.removeChild(tempInput);
+                showToast(msg);
+            });
+        }
+
+        function showToast(message) {
+            document.getElementById("toastMessage").innerHTML = `<i class="bi bi-check-circle-fill text-success me-2"></i> ${message}`;
+            const toastEl = document.getElementById("copyToast");
+            const toast = new bootstrap.Toast(toastEl, { delay: 2000 });
+            toast.show();
+        }
+
+        // Đếm ngược 15 phút (900 giây)
+        let totalSeconds = 900;
+        const timerEl = document.getElementById("countdownTimer");
+        const timerInterval = setInterval(function () {
+            totalSeconds--;
+            if (totalSeconds <= 0) {
+                clearInterval(timerInterval);
+                isChecking = false;
+                timerEl.innerText = "00:00 (Hết hạn)";
+                document.getElementById("countdownBadge").className = "badge bg-secondary px-3 py-2 fs-6 rounded-pill";
+                alert("Phiên giao dịch đã hết hạn (15 phút). Vui lòng tạo lệnh nạp mới!");
+                window.location.href = "@Url.Action("Index", "Wallet")";
+                return;
+            }
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            timerEl.innerText = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }, 1000);
+
+        // HÀM XỬ LÝ KHI TIỀN ĐÃ ĐƯỢC TỰ ĐỘNG CHECK VÀ CỘNG THÀNH CÔNG
+        function onDepositSuccess(message) {
+            if (!isChecking) return;
+            isChecking = false;
+            clearInterval(pollInterval);
+            clearInterval(timerInterval);
+
+            // Cập nhật giao diện thông báo thành công
+            const overlay = document.getElementById("successOverlay");
+            if (overlay) {
+                overlay.classList.remove("d-none");
+                if (message) {
+                    document.getElementById("successMessage").innerText = message;
+                }
+            }
+
+            const radarBox = document.getElementById("radarBox");
+            if (radarBox) {
+                radarBox.className = "p-2 px-3 bg-success text-white rounded-pill border d-inline-flex align-items-center gap-2 shadow";
+                radarBox.innerHTML = `<i class="bi bi-check2-circle fs-5"></i> <strong>Đã nhận tiền thành công!</strong>`;
+            }
+
+            // Tự động chuyển hướng về trang Ví tiền sau 1.5 giây
+            setTimeout(function () {
+                window.location.href = "@Url.Action("Index", "Wallet")";
+            }, 1500);
+        }
+
+        // POLLING TỰ ĐỘNG CHECK TIỀN NẠP MỖI 2 GIÂY
+        const pollInterval = setInterval(function () {
+            if (!isChecking) return;
+
+            checkCounter++;
+            const radarText = document.getElementById("radarText");
+            if (radarText) {
+                radarText.innerText = `Đang tự động check tiền từ MBBank (Lần #${checkCounter})...`;
+            }
+
+            fetch(`@Url.Action("CheckDepositStatus", "Wallet")?txCode=${encodeURIComponent(txCode)}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.completed) {
+                        onDepositSuccess(data.message);
+                    }
+                })
+                .catch(err => console.error("Auto-check polling error:", err));
+        }, 2000);
+
+        // Nút bấm "Tôi Đã Chuyển Khoản Xong (Kiểm Tra Ngay)"
+        function triggerConfirmPayment() {
+            const btn = document.getElementById("btnConfirmPayment");
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span> Đang đối soát với MBBank...`;
+
+            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+            const formData = new FormData();
+            formData.append("txCode", txCode);
+
+            fetch("@Url.Action("ConfirmDepositPayment", "Wallet")", {
+                method: "POST",
+                headers: {
+                    "RequestVerificationToken": token
+                },
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    onDepositSuccess(data.message);
+                } else {
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="bi bi-check2-circle me-1 fs-5"></i> Tôi Đã Chuyển Khoản Xong (Kiểm Tra Ngay)`;
+                    alert(data.message || "Chưa ghi nhận biến động số dư. Vui lòng thử lại sau vài giây hoặc kiểm tra lại cú pháp chuyển tiền.");
+                }
+            })
+            .catch(err => {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="bi bi-check2-circle me-1 fs-5"></i> Tôi Đã Chuyển Khoản Xong (Kiểm Tra Ngay)`;
+                alert("Lỗi kết nối khi đối soát: " + err);
+            });
+        }
+
+        // Nút bấm "Mô Phỏng Ngân Hàng Bắn Tiền Tự Động" (TriggerBankPayment)
+        function simulateBankTransfer() {
+            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+            const formData = new FormData();
+            formData.append("txCode", txCode);
+
+            const radarText = document.getElementById("radarText");
+            if (radarText) {
+                radarText.innerText = "MBBank đang gửi thông báo biến động số dư...";
+            }
+
+            fetch("@Url.Action("TriggerBankPayment", "Wallet")", {
+                method: "POST",
+                headers: {
+                    "RequestVerificationToken": token
+                },
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    onDepositSuccess(data.message);
+                } else {
+                    alert(data.message);
+                }
+            })
+            .catch(err => alert("Lỗi mô phỏng: " + err));
+        }
+    </script>
+}

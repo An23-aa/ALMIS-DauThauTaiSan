@@ -1,0 +1,178 @@
+@model SanGiaoDichTrungGian.Models.NguoiDung
+@{
+    ViewData["Title"] = "Hồ Sơ Cá Nhân - BID-GUARD";
+    bool hasBankLinked = !string.IsNullOrEmpty(Model.SoTaiKhoanNganHang);
+    int trustScore = Model.TinNhiem?.DiemTinNhiem ?? 5;
+}
+
+<div class="container py-4">
+    <!-- FLASH MESSAGES -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-4 shadow-sm mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2 fs-5 align-middle"></i>
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 shadow-sm mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2 fs-5 align-middle"></i>
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- BANNER ADMIN NỔI BẬT NẾU LÀ ADMIN / MODERATOR -->
+    @if (Model.VaiTro == "ADMIN" || Model.VaiTro == "MODERATOR")
+    {
+        <div class="card border-0 rounded-4 shadow-lg mb-4 overflow-hidden" style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); border-left: 6px solid #eab308 !important;">
+            <div class="card-body p-4 d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="bg-warning text-dark p-3 rounded-circle fs-3 shadow">
+                        <i class="bi bi-shield-lock-fill"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold text-white mb-1">
+                            Quyền Hạn: <span class="text-warning">@(Model.VaiTro == "ADMIN" ? "QUẢN TRỊ VIÊN TỐI CAO (ADMIN)" : "KIỂM DUYỆT VIÊN (MODERATOR)")</span>
+                        </h4>
+                        <p class="text-white-50 mb-0 small">Bạn có toàn quyền kiểm duyệt phiên đấu giá, xem minh chứng nguồn gốc và phân quyền thành viên.</p>
+                    </div>
+                </div>
+                <div>
+                    <a asp-controller="Auction" asp-action="AdminApprovals" class="btn btn-warning btn-lg fw-bold text-dark px-4 rounded-pill shadow">
+                        <i class="bi bi-gear-fill me-1"></i> VÀO TRUNG TÂM QUẢN TRỊ SÀN
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- CỘT TRÁI: THÔNG TIN TÀI KHOẢN & TÍN NHIỆM -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden mb-4" style="background: #ffffff;">
+                <div class="card-header p-4 text-center text-white" style="background: linear-gradient(135deg, #0b111e 0%, #1e293b 100%); border-bottom: 2px solid #eab308;">
+                    <div class="position-relative d-inline-block mb-3">
+                        <div class="bg-warning text-dark rounded-circle d-flex align-items-center justify-content-center shadow fw-bold" style="width: 80px; height: 80px; font-size: 2rem; margin: 0 auto;">
+                            @(string.IsNullOrEmpty(Model.HoVaTen) ? "U" : Model.HoVaTen.Substring(0, 1).ToUpper())
+                        </div>
+                        <span class="position-absolute bottom-0 end-0 bg-success p-1 rounded-circle border border-2 border-white" title="Trực tuyến"></span>
+                    </div>
+                    <h5 class="fw-bold mb-1 text-white">@Model.HoVaTen</h5>
+                    <div class="badge bg-warning text-dark px-3 py-1 rounded-pill mb-2 fw-bold">
+                        <i class="bi bi-patch-check-fill me-1"></i> VAI TRÒ: @Model.VaiTro
+                    </div>
+                    @if (Model.DaXacThucEmail)
+                    {
+                        <div class="badge bg-success bg-opacity-25 text-success border border-success px-3 py-1 rounded-pill d-block w-75 mx-auto mb-2">
+                            <i class="bi bi-envelope-check me-1"></i> EMAIL ĐÃ XÁC THỰC
+                        </div>
+                    }
+                    <div class="text-white-50 small">Thành viên từ @Model.NgayTao.ToLocalTime().ToString("dd/MM/yyyy")</div>
+                </div>
+
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                        <span class="text-secondary small">Điểm Tín Nhiệm Đấu Giá</span>
+                        <span class="fw-bold text-warning fs-5"><i class="bi bi-star-fill me-1"></i>@trustScore / 7 ⭐</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                        <span class="text-secondary small">Email đăng nhập</span>
+                        <span class="fw-bold text-dark small">@Model.Email</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                        <span class="text-secondary small">Số điện thoại (COD)</span>
+                        <span class="fw-bold text-dark small">@Model.SoDienThoai</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-secondary small">Trạng thái tài khoản</span>
+                        <span class="badge bg-success">HOẠT ĐỘNG TỐT</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- THẺ ĐIỂM TÍN NHIỆM & CƠ CHẾ SÀN -->
+            <div class="card border-0 shadow-lg rounded-4 p-4 text-white" style="background: linear-gradient(135deg, #0b111e 0%, #17233f 100%); border: 1px solid rgba(212, 175, 55, 0.3);">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-warning small text-uppercase fw-bold"><i class="bi bi-shield-shaded me-1"></i> Thang Điểm Tín Nhiệm</span>
+                    <i class="bi bi-stars text-warning fs-4"></i>
+                </div>
+                <div class="mb-3">
+                    <div class="fs-1 fw-bold text-warning mb-1">@trustScore/7 ⭐</div>
+                    <p class="text-white-50 small mb-0">
+                        Người dùng mới nhận mặc định 5 ⭐. Hoàn tất bàn giao ngoài đời (COD) và gửi ảnh bill bưu cục để được Admin duyệt nâng lên tối đa 7 ⭐.
+                    </p>
+                </div>
+                <div class="d-grid gap-2">
+                    <a asp-controller="Auction" asp-action="MyAuctions" class="btn btn-warning fw-bold text-dark">
+                        <i class="bi bi-collection-fill me-1"></i> Quản Lý Phiên Của Tôi
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: THÔNG TIN NGHIỆP VỤ & PHÍM TẮT -->
+        <div class="col-lg-8">
+            <!-- THẺ HỒ SƠ NĂNG LỰC DOANH NGHIỆP -->
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden mb-4 bg-white">
+                <div class="card-header bg-white p-4 border-bottom d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0"><i class="bi bi-briefcase-fill text-primary me-2"></i>Hồ Sơ Năng Lực & Vai Trò Nghiệp Vụ</h5>
+                        <small class="text-muted">Thông tin định danh và phân quyền trong hệ thống quản trị tài sản doanh nghiệp</small>
+                    </div>
+                    <span class="badge bg-primary px-3 py-2 rounded-pill"><i class="bi bi-person-badge me-1"></i> @(User.IsInRole("ADMIN") ? "BAN GIÁM ĐỐC / ADMIN" : "CÁN BỘ NGHIỆP VỤ / ĐỐI TÁC")</span>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <span class="text-secondary small d-block">Phân quyền chức năng:</span>
+                                <strong class="text-primary fs-6">@(User.IsInRole("ADMIN") ? "Quản Trị Hệ Thống & Phê Duyệt Hồ Sơ" : "Lập Đề Xuất & Tham Gia Đấu Giá")</strong>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <span class="text-secondary small d-block">Cấp bậc tín nhiệm đối tác:</span>
+                                <strong class="text-warning fs-6">Hạng @trustScore / 7 ⭐ (Đủ điều kiện tham gia)</strong>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <span class="text-secondary small d-block mb-1">Quy định tuân thủ hệ thống thông tin:</span>
+                                <p class="small text-muted mb-0">
+                                    Mọi hoạt động gửi đề xuất thanh lý, tham gia trả giá đấu thầu và xác nhận biên bản bàn giao tài sản đều được lưu vết kiểm toán phục vụ công tác thanh tra, báo cáo Ban Giám đốc.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PHÍM TẮT THAO TÁC HỆ THỐNG -->
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="card border-0 shadow rounded-4 p-4 text-center bg-white h-100">
+                        <i class="bi bi-building text-warning display-4 mb-2"></i>
+                        <h5 class="fw-bold text-dark">Sảnh Đấu Thầu & Thanh Lý</h5>
+                        <p class="text-muted small">Khám phá các danh mục tài sản doanh nghiệp đang mở đấu giá công khai theo thời gian thực.</p>
+                        <a asp-controller="Auction" asp-action="Index" class="btn btn-outline-dark rounded-pill fw-bold mt-auto">
+                            Vào Sảnh Đấu Giá
+                        </a>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card border-0 shadow rounded-4 p-4 text-center bg-white h-100">
+                        <i class="bi bi-file-earmark-plus text-primary display-4 mb-2"></i>
+                        <h5 class="fw-bold text-dark">Lập Đề Xuất Thanh Lý Mới</h5>
+                        <p class="text-muted small">Số hóa hồ sơ danh mục tài sản, đính kèm chứng từ xuất xứ và chuyển Hội đồng thẩm định phê duyệt.</p>
+                        <a asp-controller="Auction" asp-action="Create" class="btn btn-warning rounded-pill fw-bold text-dark mt-auto">
+                            Lập Đề Xuất Mới
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

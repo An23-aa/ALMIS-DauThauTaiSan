@@ -1,0 +1,107 @@
+@model SanGiaoDichTrungGian.Models.HopDong
+@{
+    ViewData["Title"] = $"Biên Bản Thỏa Thuận Kỹ Thuật #{Model.MaLinkGiaoDich}";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
+        <a asp-action="Detail" asp-route-code="@Model.MaLinkGiaoDich" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Quay lại chi tiết hợp đồng
+        </a>
+        <button class="btn btn-primary btn-sm fw-bold" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i> In / Xuất File PDF Biên Bản
+        </button>
+    </div>
+
+    <div class="card border-0 shadow-lg p-5 bg-white rounded-4" style="max-width: 900px; margin: 0 auto; font-family: 'Times New Roman', Times, serif; font-size: 1.1rem; line-height: 1.8;">
+        <div class="text-center mb-4 pb-3 border-bottom border-dark">
+            <h5 class="fw-bold mb-1 text-primary">HỆ THỐNG THÔNG TIN QUẢN LÝ BÀN GIAO & NGHIỆM THU DIGI-ACCEPT</h5>
+            <h6 class="fw-bold text-secondary mb-2">QUY CHUẨN KIỂM THỬ VÀ BẢO CHỨNG TÍNH TOÀN VẸN SẢN PHẨM SỐ</h6>
+            <div class="fw-bold text-muted small">***</div>
+            <h4 class="fw-bold mt-3 text-uppercase">BIÊN BẢN THỎA THUẬN KỸ THUẬT & QUY CHUẨN NGHIỆM THU</h4>
+            <div class="text-secondary small font-monospace">Mã định danh thỏa thuận: <strong>@Model.MaLinkGiaoDich/DIGI-ACCEPT</strong></div>
+            <div class="text-secondary small">Thời điểm xác lập: @Model.NgayTao.ToString("dd/MM/yyyy HH:mm")</div>
+        </div>
+
+        <div class="mb-4">
+            <h6 class="fw-bold text-uppercase">I. CÁC BÊN THAM GIA THỎA THUẬN BÀN GIAO & NGHIỆM THU:</h6>
+            <div class="p-3 bg-light rounded-3 mb-3 border">
+                <strong>1. ĐƠN VỊ BÀN GIAO SẢN PHẨM SỐ (DEVELOPER / SELLER):</strong><br />
+                - Đại diện / Kỹ sư chính: <strong>@(Model.NguoiBan?.HoVaTen ?? "Đang chờ đối tác liên kết")</strong><br />
+                - Định danh kỹ thuật: <strong>@(Model.NguoiBan?.SoCCCD ?? "---")</strong><br />
+                - Email trao đổi kỹ thuật: <strong>@(Model.NguoiBan?.Email ?? "---")</strong><br />
+                - Số điện thoại liên hệ: <strong>@(Model.NguoiBan?.SoDienThoai ?? "---")</strong>
+            </div>
+
+            <div class="p-3 bg-light rounded-3 border">
+                <strong>2. ĐƠN VỊ ĐẶT HÀNG & NGHIỆM THU (CLIENT / BUYER):</strong><br />
+                - Đại diện / Người phụ trách nghiệm thu: <strong>@(Model.NguoiMua?.HoVaTen ?? "Đang chờ đối tác liên kết")</strong><br />
+                - Định danh kỹ thuật: <strong>@(Model.NguoiMua?.SoCCCD ?? "---")</strong><br />
+                - Email tiếp nhận sản phẩm: <strong>@(Model.NguoiMua?.Email ?? "---")</strong><br />
+                - Số điện thoại liên hệ: <strong>@(Model.NguoiMua?.SoDienThoai ?? "---")</strong>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <h6 class="fw-bold text-uppercase">II. ĐẶC TẢ KỸ THUẬT & PHẠM VI SẢN PHẨM BÀN GIAO:</h6>
+            <div class="p-3 border rounded-3 bg-white mb-3">
+                <p class="mb-1"><strong>- Tên sản phẩm / Dự án:</strong> @Model.TieuDe</p>
+                <p class="mb-1"><strong>- Phân loại sản phẩm số:</strong> @Model.LoaiTaiSan</p>
+                <p class="mb-1"><strong>- Tổng kinh phí chuyển giao:</strong> @Model.TongTien.ToString("N0") VNĐ</p>
+                <p class="mb-1"><strong>- Thời hạn kiểm thử và chạy thử nghiệm (UAT):</strong> @Model.ThoiGianKiemThuGio Giờ</p>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <h6 class="fw-bold text-uppercase">III. NỘI DUNG VÀ TIÊU CHUẨN NGHIỆM THU:</h6>
+            <div class="p-3 border rounded-3 bg-light" style="white-space: pre-line;">
+                @Model.NoiDungHopDongPhapLy
+            </div>
+        </div>
+
+        <!-- KHU VỰC KÝ XÁC NHẬN KỸ THUẬT HAI BÊN -->
+        <div class="row text-center mt-5 pt-4 border-top">
+            <div class="col-6">
+                <h6 class="fw-bold">ĐẠI DIỆN BÊN BÀN GIAO</h6>
+                <div class="text-secondary small mb-3">(Xác nhận tiêu chuẩn kỹ thuật)</div>
+                @if (Model.DaKyHopDongBenBan)
+                {
+                    <div class="p-3 border border-success bg-success bg-opacity-10 rounded-3 text-success">
+                        <i class="bi bi-patch-check-fill fs-3 d-block mb-1"></i>
+                        <span class="fw-bold d-block">ĐÃ XÁC NHẬN THỎA THUẬN</span>
+                        <span class="small font-monospace">@Model.NguoiBan?.HoVaTen</span><br />
+                        <span class="small text-muted" style="font-size: 0.75rem;">@Model.ThoiDiemKyBenBan?.ToString("dd/MM/yyyy HH:mm:ss")</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="p-4 border border-dashed rounded-3 text-secondary">
+                        <i class="bi bi-hourglass-split fs-4 d-block mb-1"></i>
+                        <em>Chờ xác nhận</em>
+                    </div>
+                }
+            </div>
+
+            <div class="col-6">
+                <h6 class="fw-bold">ĐẠI DIỆN BÊN NGHIỆM THU</h6>
+                <div class="text-secondary small mb-3">(Xác nhận tiêu chuẩn kỹ thuật)</div>
+                @if (Model.DaKyHopDongBenMua)
+                {
+                    <div class="p-3 border border-success bg-success bg-opacity-10 rounded-3 text-success">
+                        <i class="bi bi-patch-check-fill fs-3 d-block mb-1"></i>
+                        <span class="fw-bold d-block">ĐÃ XÁC NHẬN THỎA THUẬN</span>
+                        <span class="small font-monospace">@Model.NguoiMua?.HoVaTen</span><br />
+                        <span class="small text-muted" style="font-size: 0.75rem;">@Model.ThoiDiemKyBenMua?.ToString("dd/MM/yyyy HH:mm:ss")</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="p-4 border border-dashed rounded-3 text-secondary">
+                        <i class="bi bi-hourglass-split fs-4 d-block mb-1"></i>
+                        <em>Chờ xác nhận</em>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

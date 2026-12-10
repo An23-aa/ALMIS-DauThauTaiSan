@@ -1,0 +1,774 @@
+﻿@model SanGiaoDichTrungGian.Models.AuctionRoomViewModel
+@{
+    ViewData["Title"] = Model.Phien.TieuDe + " • Phòng Đấu Giá Real-time";
+    bool isRunning = Model.Phien.TrangThai == "DANG_DIEN_RA" && DateTime.UtcNow < Model.Phien.ThoiDiemKetThuc;
+    decimal nextMinBid = Model.Phien.TongLuotDau == 0 ? Model.Phien.GiaKhoiDiem : Model.Phien.GiaHienTai + Model.Phien.BuocGiaToiThieu;
+    bool canSeeFullIdentity = !isRunning && (Model.IsSeller || Model.IsAdminOrMod);
+
+    string MaskName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "Đối tác ẩn danh";
+        var parts = name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length <= 1) return name[0] + "***";
+        return $"{parts[0]} *** {parts[^1]}";
+    }
+}
+
+<div class="container-fluid px-lg-5 py-4">
+    <!-- BREADCRUMB & HEADER -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a asp-action="Index">Sàn Đấu Giá</a></li>
+                <li class="breadcrumb-item active">Phòng #@Model.Phien.MaPhien</li>
+            </ol>
+        </nav>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge @(Model.Phien.DiemTinNhiemYeuCau >= 6 ? "bg-danger" : "bg-primary") px-3 py-2 rounded-pill">
+                <i class="bi bi-award-fill text-warning me-1"></i> Yêu cầu Tín Nhiệm: @Model.Phien.DiemTinNhiemYeuCau/7 ⭐
+            </span>
+            @if (Model.Phien.AnhGiayToKiemDinhList.Count > 0)
+            {
+                if (Model.Phien.AnhGiayToKiemDinhList.Count == 1)
+                {
+                    var singleDoc = Model.Phien.AnhGiayToKiemDinhList[0];
+                    <div class="btn-group btn-group-sm">
+                        <a href="@singleDoc" target="_blank" class="btn btn-outline-success rounded-start-pill px-3">
+                            <i class="bi bi-file-earmark-check-fill me-1"></i> Xem Cà Vẹt / Giấy Kiểm Định
+                        </a>
+                        <a href="@singleDoc" download class="btn btn-success rounded-end-pill px-2" title="Tải tệp giấy tờ xuống">
+                            <i class="bi bi-download"></i>
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#docsModal">
+                        <i class="bi bi-file-earmark-check-fill me-1"></i> Xem Giấy Kiểm Định (@Model.Phien.AnhGiayToKiemDinhList.Count)
+                    </button>
+                }
+            }
+            <span id="connectionBadge" class="badge bg-secondary px-3 py-2 rounded-pill">
+                <i class="bi bi-circle-fill me-1 small"></i> Đang kết nối SignalR...
+            </span>
+            @if (Model.Phien.HinhThucDauGia == "TRUC_TIEP")
+            {
+                <span class="badge bg-danger px-3 py-2 rounded-pill">
+                    <span class="spinner-grow spinner-grow-sm me-1"></span> LIVE TRỰC TIẾP
+                </span>
+            }
+            else
+            {
+                <span class="badge bg-primary px-3 py-2 rounded-pill">
+                    <i class="bi bi-clock-history me-1"></i> HẸN GIỜ
+                </span>
+            }
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- CỘT TRÁI: HÌNH ẢNH SẢN PHẨM & MÔ TẢ -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+                <div class="position-relative" style="height: 440px; background-color: #060913;">
+                    <img id="mainProductImage" src="@(string.IsNullOrEmpty(Model.Phien.HinhAnhDaiDien) ? "https://placehold.co/800x600?text=San+Pham" : Model.Phien.HinhAnhDaiDien)" 
+                         class="w-100 h-100 object-fit-contain" alt="@Model.Phien.TieuDe"
+                         onerror="this.src='https://placehold.co/800x600?text=San+Pham';">
+                    
+                    @if (Model.Phien.DanhSachVideoList.Count > 0)
+                    {
+                        <div class="position-absolute bottom-0 start-0 m-3 d-flex gap-2">
+                            <button type="button" class="btn btn-dark btn-sm bg-opacity-75 rounded-pill px-3 shadow" data-bs-toggle="modal" data-bs-target="#videoModal">
+                                <i class="bi bi-play-circle-fill text-danger me-1"></i> Xem Video Review (@Model.Phien.DanhSachVideoList.Count)
+                            </button>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(Model.Phien.HinhAnhDaiDien))
+                    {
+                        <div class="position-absolute top-0 end-0 m-3">
+                            <a id="btnDownloadMainImage" href="@Model.Phien.HinhAnhDaiDien" download class="btn btn-dark btn-sm bg-opacity-75 rounded-pill px-3 shadow">
+                                <i class="bi bi-download me-1"></i> Tải Ảnh Này
+                            </a>
+                        </div>
+                    }
+                </div>
+
+                @if (Model.Phien.DanhSachHinhAnhList.Count > 1)
+                {
+                    <div class="p-3 bg-light border-top border-bottom">
+                        <div class="small fw-bold text-muted mb-2"><i class="bi bi-images me-1"></i>Bộ sưu tập ảnh (@Model.Phien.DanhSachHinhAnhList.Count ảnh - Click để xem ảnh to):</div>
+                        <div class="d-flex gap-2 overflow-auto py-1">
+                            @foreach (var imgUrl in Model.Phien.DanhSachHinhAnhList)
+                            {
+                                <img src="@imgUrl" class="rounded-3 border border-2 border-secondary border-opacity-25" 
+                                     style="width: 80px; height: 60px; object-fit: cover; cursor: pointer; transition: transform 0.2s;"
+                                     onclick="changeMainImage('@imgUrl')"
+                                     onmouseover="this.style.transform='scale(1.08)'"
+                                     onmouseout="this.style.transform='scale(1)'" />
+                            }
+                        </div>
+                    </div>
+                }
+
+                <div class="card-body p-4">
+                    <h3 class="fw-bold text-dark mb-2">@Model.Phien.TieuDe</h3>
+                    <div class="d-flex flex-wrap align-items-center gap-3 text-muted small mb-4">
+                        <span><i class="bi bi-person-circle text-primary me-1"></i>Cán bộ đề xuất: <strong>@(Model.Phien.NguoiBan?.HoVaTen ?? "Đơn vị quản lý")</strong></span>
+                        <span><i class="bi bi-calendar3 me-1"></i>Bắt đầu: @Model.Phien.ThoiDiemBatDau.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                        <span><i class="bi bi-tag me-1"></i>Danh mục: @Model.Phien.DanhMuc</span>
+                    </div>
+
+                    <h5 class="fw-bold text-dark mb-2">Mô Tả Thông Số Kỹ Thuật & Hiện Trạng Tài Sản</h5>
+                    <p class="text-secondary mb-4" style="white-space: pre-line;">@Model.Phien.MoTaChiTiet</p>
+
+                    <!-- KHU VỰC THEO DÕI CỦA CHỦ TÀI SẢN & BẢNG XẾP HẠNG RUNNER-UP KHI HẾT GIỜ -->
+                    @if (Model.IsSeller || Model.IsAdminOrMod)
+                    {
+                        if (isRunning)
+                        {
+                            <div class="card border border-warning bg-warning bg-opacity-10 rounded-4 p-4 mt-4">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h5 class="fw-bold text-dark mb-0">
+                                        <i class="bi bi-shield-check text-warning me-2"></i>Chế Độ Giám Sát Chủ Tài Sản / Hội Đồng
+                                    </h5>
+                                    <span class="badge bg-dark text-warning px-3 py-2 rounded-pill">ĐANG MỞ THẦU</span>
+                                </div>
+                                <p class="small text-muted mb-0">
+                                    Trong thời gian diễn ra phiên đấu giá, danh tính các đối tác tham gia được <strong>mã hóa ẩn danh</strong> để ngăn chặn thông đồng dìm giá. Sau khi hết giờ, hệ thống sẽ mở khóa đầy đủ thông tin liên hệ và bảng xếp hạng từ cao xuống thấp để ký hợp đồng kinh tế.
+                                </p>
+                            </div>
+                        }
+                        else if (Model.BangXepHangDoiTac.Any())
+                        {
+                            <div class="card border border-primary bg-light rounded-4 p-4 mt-4 shadow-sm">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        <h5 class="fw-bold text-dark mb-1">
+                                            <i class="bi bi-trophy-fill text-warning me-2"></i>Bảng Xếp Hạng Đối Tác Sau Phiên (Cao $\rightarrow$ Thấp)
+                                        </h5>
+                                        <small class="text-muted">Công khai thông tin liên hệ để ký hợp đồng hoặc chuyển quyền cho Đối tác Kế cận (Runner-up) nếu Hạng 1 bỏ thầu.</small>
+                                    </div>
+                                    <span class="badge bg-primary px-3 py-2 rounded-pill">@Model.BangXepHangDoiTac.Count Đối Tác</span>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-hover bg-white align-middle small mb-0">
+                                        <thead class="table-dark text-center">
+                                            <tr>
+                                                <th>Hạng</th>
+                                                <th>Đối Tác / Người Đại Diện</th>
+                                                <th>Liên Hệ (Email / SĐT)</th>
+                                                <th>Tín Nhiệm</th>
+                                                <th>Giá Trả Cao Nhất</th>
+                                                <th>Xử Lý Rủi Ro</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var r in Model.BangXepHangDoiTac)
+                                            {
+                                                bool isCurrentWinnerRow = (!r.DaHuyQuyen && Model.Phien.MaNguoiThangCuoc == r.MaNguoiDau);
+                                                <tr class="@(isCurrentWinnerRow ? "table-success" : (r.DaHuyQuyen ? "table-danger opacity-75" : ""))">
+                                                    <td class="text-center fw-bold">
+                                                        @if (r.DaHuyQuyen)
+                                                        {
+                                                            <span class="badge bg-danger">Đã hủy quyền</span>
+                                                        }
+                                                        else if (isCurrentWinnerRow)
+                                                        {
+                                                            <span class="badge bg-success">Hạng @r.Hang (Trúng thầu)</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-secondary">Hạng @r.Hang (Dự phòng)</span>
+                                                        }
+                                                    </td>
+                                                    <td class="fw-bold text-dark">@r.HoVaTen</td>
+                                                    <td>
+                                                        <div><i class="bi bi-envelope me-1"></i>@r.Email</div>
+                                                        <div class="text-primary fw-semibold"><i class="bi bi-telephone me-1"></i>@r.SoDienThoai</div>
+                                                    </td>
+                                                    <td class="text-center fw-bold text-warning">@r.DiemTinNhiem/7 ⭐</td>
+                                                    <td class="text-end fw-bold text-danger">@r.GiaCaoNhat.ToString("N0") VNĐ</td>
+                                                    <td class="text-center">
+                                                        @if (isCurrentWinnerRow)
+                                                        {
+                                                            <form asp-action="ActivateRunnerUp" method="post"
+                                                                  onsubmit="return confirm('Xác nhận đối tác @r.HoVaTen từ chối ký hợp đồng? Hệ thống sẽ hạ điểm tín nhiệm của đối tác này xuống 1 sao và chuyển quyền sang đối tác xếp hạng kế tiếp!');">
+                                                                @Html.AntiForgeryToken()
+                                                                <input type="hidden" name="maPhien" value="@Model.Phien.MaPhien" />
+                                                                <input type="hidden" name="defaultedUserId" value="@r.MaNguoiDau" />
+                                                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill fw-bold">
+                                                                    <i class="bi bi-arrow-repeat me-1"></i>Bỏ thầu $\rightarrow$ Chuyển Hạng 2
+                                                                </button>
+                                                            </form>
+                                                        }
+                                                        else if (r.DaHuyQuyen)
+                                                        {
+                                                            <span class="small text-danger fst-italic">Đã hạ 1 ⭐</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="small text-muted">Sẵn sàng dự phòng</span>
+                                                        }
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        }
+                    }
+
+                    <!-- LINK BIÊN BẢN GIAO NHẬN NẾU PHIÊN ĐÃ KẾT THÚC VÀ CÓ NGƯỜI THẮNG -->
+                    @if (!isRunning && Model.Phien.MaNguoiThangCuoc.HasValue)
+                    {
+                        string winnerDisplay = (Model.IsSeller || Model.IsAdminOrMod || Model.IsCurrentWinner)
+                            ? (Model.Phien.NguoiThangCuoc?.HoVaTen ?? "Đối tác trúng thầu")
+                            : MaskName(Model.Phien.NguoiThangCuoc?.HoVaTen);
+                        <div class="alert alert-info rounded-4 mt-4 p-4">
+                            <h5 class="fw-bold mb-2"><i class="bi bi-clipboard2-check me-2"></i>Phiên Đấu Giá Đã Kết Thúc!</h5>
+                            <p class="mb-3">
+                                Đối tác trúng thầu hiện tại: <strong>@winnerDisplay</strong> với mức giá <strong>@Model.Phien.GiaHienTai.ToString("N0") VNĐ</strong>.
+                                @if (Model.IsSeller || Model.IsAdminOrMod)
+                                {
+                                    <span class="d-block small text-dark mt-1">Liên hệ: <strong>@Model.Phien.NguoiThangCuoc?.Email</strong> | SĐT: <strong>@Model.Phien.NguoiThangCuoc?.SoDienThoai</strong> (Thanh toán chuyển khoản theo hợp đồng kinh tế).</span>
+                                }
+                            </p>
+                            @if (Model.IsSeller || Model.IsCurrentWinner || Model.IsAdminOrMod)
+                            {
+                                <a asp-action="Delivery" asp-route-id="@Model.Phien.MaPhien" class="btn btn-success fw-bold px-4 rounded-pill">
+                                    <i class="bi bi-file-earmark-check me-1"></i> Mở Biên Bản Bàn Giao & Nghiệm Thu Tài Sản
+                                </a>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: TRUNG TÂM ĐẶT GIÁ REAL-TIME & CHAT BOX -->
+        <div class="col-lg-5">
+            <!-- THẺ ĐỒNG HỒ & ĐẶT GIÁ -->
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden mb-4">
+                <div class="card-header bg-dark text-white p-4" style="background: linear-gradient(135deg, #0a0f1d 0%, #111827 100%) !important;">
+                    <div class="row align-items-center">
+                        <div class="col-7">
+                            <small class="text-white-50 d-block text-uppercase fw-bold">Thời gian còn lại:</small>
+                            <div id="countdownTimer" class="fs-3 fw-bold text-warning font-monospace">--:--:--</div>
+                        </div>
+                        <div class="col-5 text-end">
+                            <span class="badge bg-danger text-uppercase px-2 py-1" id="extensionBadge" style="display: none;">
+                                <i class="bi bi-lightning-fill"></i> Đã gia hạn +45s
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-4">
+                    <!-- GIÁ HIỆN TẠI -->
+                    <div class="p-3 bg-light rounded-4 text-center mb-4 transition border" id="priceContainer">
+                        <small class="text-muted text-uppercase fw-bold">Mức Giá Dẫn Đầu Hiện Tại</small>
+                        <div id="currentPriceDisplay" class="display-6 fw-bold text-danger my-1">
+                            @Model.Phien.GiaHienTai.ToString("N0") <small class="fs-5">VNĐ</small>
+                        </div>
+                        <div class="small text-muted">
+                            Đang dẫn đầu: <strong id="leadingBidderName" class="text-dark">@(Model.Phien.MaNguoiThangCuoc.HasValue ? (canSeeFullIdentity ? Model.Phien.NguoiThangCuoc?.HoVaTen : MaskName(Model.Phien.NguoiThangCuoc?.HoVaTen)) : "Chưa có ai")</strong> 
+                            • <span id="totalBidsCount" class="badge bg-dark">@Model.Phien.TongLuotDau</span> lượt đặt
+                        </div>
+                    </div>
+
+                    <!-- THẺ HẠN MỨC TÍN NHIỆM CỦA NGƯỜI DÙNG -->
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <!-- THẺ ĐIỂM TÍN NHIỆM & HẠN MỨC -->
+                        <div class="card border @(Model.DuDieuKienDatGia ? "border-success bg-success bg-opacity-10" : "border-danger bg-danger bg-opacity-10") rounded-3 p-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="small fw-bold text-dark"><i class="bi bi-star-fill text-warning me-1"></i>Điểm Tín Nhiệm Của Bạn:</span>
+                                <strong class="@(Model.DuDieuKienDatGia ? "text-success" : "text-danger") fs-6">@Model.DiemTinNhiemCuaToi/7 ⭐</strong>
+                            </div>
+                            @if (!Model.DuDieuKienDatGia)
+                            {
+                                <div class="alert alert-danger p-2 small mt-2 mb-0 rounded-2">
+                                    <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                                    <strong>Chưa đủ điều kiện đặt ghế!</strong> Phiên này yêu cầu tối thiểu <strong>@Model.DiemTinNhiemYeuCau/7 ⭐</strong>, điểm hiện tại của bạn là <strong>@Model.DiemTinNhiemCuaToi/7 ⭐</strong>. Bạn chỉ có thể theo dõi chế độ quan sát.
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="small text-success fw-semibold mt-1">
+                                    <i class="bi bi-check-circle-fill me-1"></i> Bạn đã đủ điều kiện điểm tín nhiệm để đặt giá phiên này.
+                                </div>
+                            }
+                        </div>
+
+                        <div class="p-3 bg-light rounded-3 border mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="small text-muted"><i class="bi bi-shield-check text-success me-1"></i>Cơ chế kiểm soát:</span>
+                                <span class="badge bg-primary rounded-pill">Ẩn Danh Trong Phiên & Tín Nhiệm</span>
+                            </div>
+                            <small class="text-muted d-block mt-1">Hệ thống không thu phí sàn hay giữ tiền cọc. Hai doanh nghiệp tự ký hợp đồng kinh tế, chuyển khoản ngân hàng và nghiệm thu bàn giao.</small>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning small rounded-3 mb-4">
+                            <i class="bi bi-exclamation-triangle me-1"></i> Vui lòng <a asp-controller="Account" asp-action="Login" class="fw-bold text-dark">Đăng nhập</a> để kích hoạt Điểm Tín Nhiệm (5/7 ⭐) và tham gia đặt giá.
+                        </div>
+                    }
+
+                    <!-- FORM ĐẶT GIÁ REAL-TIME -->
+                    @if (isRunning)
+                    {
+                        @if (!Model.IsSeller)
+                        {
+                            <div class="mb-3">
+                                <label class="form-label fw-bold text-muted small">Mức giá tiếp theo hợp lệ:</label>
+                                <div class="input-group input-group-lg mb-2">
+                                    <input type="number" id="inputBidAmount" class="form-control fw-bold text-center text-primary" 
+                                           value="@nextMinBid.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)"
+                                           min="@nextMinBid.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)"
+                                           step="@Model.Phien.BuocGiaToiThieu.ToString("F0", System.Globalization.CultureInfo.InvariantCulture)">
+                                    <span class="input-group-text fw-bold">VNĐ</span>
+                                </div>
+                                <div class="d-flex gap-2 mb-3">
+                                    <button onclick="addBidStep(100000)" class="btn btn-outline-secondary btn-sm flex-fill rounded-pill">+100K</button>
+                                    <button onclick="addBidStep(500000)" class="btn btn-outline-secondary btn-sm flex-fill rounded-pill">+500K</button>
+                                    <button onclick="addBidStep(1000000)" class="btn btn-outline-secondary btn-sm flex-fill rounded-pill">+1 Triệu</button>
+                                    <button onclick="addBidStep(5000000)" class="btn btn-outline-secondary btn-sm flex-fill rounded-pill">+5 Triệu</button>
+                                </div>
+                                @if (Model.DuDieuKienDatGia)
+                                {
+                                    <button id="btnPlaceBid" onclick="submitBid()" class="btn gold-shimmer-btn btn-lg w-100 fw-bold py-3 rounded-pill shadow-lg font-cinzel fs-5">
+                                        <i class="bi bi-hammer me-2"></i> GÕ BÚA ĐẶT GIÁ (SIGNALR)
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-secondary btn-lg w-100 fw-bold py-3 rounded-pill shadow-sm" disabled>
+                                        <i class="bi bi-lock-fill me-2"></i> BỊ KHÓA ĐẶT GIÁ (THIẾU ĐIỂM TÍN NHIỆM)
+                                    </button>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-secondary text-center small rounded-3 mb-0">
+                                <i class="bi bi-info-circle me-1"></i> Bạn là Cán bộ đề xuất tài sản phiên này (chỉ theo dõi tiến trình đấu giá).
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="alert alert-secondary text-center fw-bold py-3 rounded-3 mb-0">
+                            Phiên đấu giá đã kết thúc!
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- HỘP LIVE CHAT & NHẬT KÝ ĐẶT GIÁ -->
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="card-header bg-light p-3">
+                    <ul class="nav nav-pills card-header-pills" id="roomTabs">
+                        <li class="nav-item">
+                            <a class="nav-link active fw-bold small rounded-pill" data-bs-toggle="pill" href="#tabChat">
+                                <i class="bi bi-chat-dots me-1"></i> Trò Chuyện Trực Tiếp
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link fw-bold small rounded-pill" data-bs-toggle="pill" href="#tabBids">
+                                <i class="bi bi-list-ol me-1"></i> Lịch Sử Đặt Giá
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="card-body p-0">
+                    <div class="tab-content">
+                        <!-- TAB CHAT -->
+                        <div class="tab-pane fade show active" id="tabChat">
+                            <div id="chatMessagesBox" class="p-3" style="height: 300px; overflow-y: auto; background-color: #fdfdfd;">
+                                @foreach (var c in Model.LichSuChat)
+                                {
+                                    <div class="mb-2 @(c.LoaiTinNhan == "DAT_GIA" ? "text-primary fw-semibold" : "")">
+                                        <small class="text-muted">[@c.ThoiGianGui.ToLocalTime().ToString("HH:mm:ss")]</small>
+                                        <strong>@c.TenNguoiGui:</strong> @c.NoiDung
+                                    </div>
+                                }
+                            </div>
+                            <div class="p-3 border-top bg-white">
+                                <div class="input-group">
+                                    <input type="text" id="inputChatMessage" class="form-control" placeholder="Nhập tin nhắn trao đổi trong phòng..." onkeydown="if(event.key==='Enter') sendChatMessage()">
+                                    <button class="btn btn-dark" onclick="sendChatMessage()"><i class="bi bi-send-fill text-warning"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB BIDS -->
+                        <div class="tab-pane fade" id="tabBids">
+                            <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
+                                <table class="table table-hover align-middle mb-0 text-center small">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Thời gian</th>
+                                            <th>Người đặt</th>
+                                            <th>Giá đặt</th>
+                                            <th>Trạng thái</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="bidHistoryTableBody">
+                                        @foreach (var b in Model.LichSuDauGia)
+                                        {
+                                            string bidderLabel = canSeeFullIdentity ? (b.NguoiDau?.HoVaTen ?? "Đối tác") : MaskName(b.NguoiDau?.HoVaTen);
+                                            <tr>
+                                                <td>@b.ThoiDiemDau.ToLocalTime().ToString("HH:mm:ss")</td>
+                                                <td>@bidderLabel</td>
+                                                <td class="fw-bold text-danger">@b.GiaDau.ToString("N0") đ</td>
+                                                <td>
+                                                    <span class="badge @(b.TrangThai == "DANG_DAN_DAU" ? "bg-success" : (b.TrangThai == "HUY_BO" ? "bg-danger" : "bg-secondary"))">
+                                                        @(b.TrangThai == "DANG_DAN_DAU" ? "Dẫn đầu" : (b.TrangThai == "HUY_BO" ? "Hủy quyền" : "Bị vượt"))
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL XIN BẢO LÃNH HẠN MỨC (CHO MÓN HÀNG TRÊN 20TR) -->
+<div class="modal fade" id="modalXinBaoLanh" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header bg-dark text-white p-4">
+                <h5 class="modal-title fw-bold"><i class="bi bi-shield-plus text-warning me-2"></i>Xin Người Bán Bảo Lãnh Hạn Mức</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="small text-muted mb-3">
+                    Khi món hàng có giá trị cao (ví dụ xe 50 triệu), bạn có thể gửi yêu cầu người bán cấp thêm hạn mức riêng trong phiên này. <strong>AI sẽ đối soát hồ sơ uy tín của bạn</strong> để hỗ trợ người bán ra quyết định nhanh chóng.
+                </p>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Số tiền muốn xin thêm (VNĐ):</label>
+                    <input type="number" id="inputXinThem" class="form-control form-control-lg fw-bold text-danger" placeholder="Ví dụ: 32000000" min="1000000" step="1000000">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Lời nhắn gửi Người bán:</label>
+                    <textarea id="inputLyDoXin" class="form-control" rows="3" placeholder="Em thiện chí mua thật, ở TP.HCM có thể qua xem xe và thanh toán trực tiếp..."></textarea>
+                </div>
+                <div class="alert alert-info small rounded-3 mb-0">
+                    <i class="bi bi-info-circle me-1"></i> Sau khi bấm gửi, yêu cầu của bạn kèm đánh giá rủi ro AI sẽ hiện ngay lập tức trên màn hình Người bán.
+                </div>
+            </div>
+            <div class="modal-footer p-3 bg-light">
+                <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" onclick="submitVoucherRequest()" class="btn btn-gold fw-bold rounded-pill px-4">Gửi Yêu Cầu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL THÔNG BÁO CHO SELLER KHI CÓ NGƯỜI XIN BẢO LÃNH KÈM AI ADVISOR -->
+<div class="modal fade" id="modalSellerVoucherAlert" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header bg-dark text-white p-4">
+                <h5 class="modal-title fw-bold"><i class="bi bi-robot text-warning me-2"></i>AI ADVISOR: Yêu Cầu Cấp Hạn Mức Mới</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <h6 class="fw-bold mb-1" id="alertBuyerName">Nguyễn Văn A</h6>
+                <div class="fs-5 fw-bold text-danger mb-3">Xin cấp thêm: <span id="alertRequestedAmount">0 VNĐ</span></div>
+                <div class="p-2 bg-light rounded-3 small mb-3 border">Lời nhắn: <em id="alertBuyerReason"></em></div>
+
+                <!-- KHUYẾN NGHỊ TỪ CON CHAT AI -->
+                <div class="card border border-warning bg-warning bg-opacity-10 rounded-3 p-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-bold text-dark small"><i class="bi bi-cpu me-1"></i>Đánh giá rủi ro AI:</span>
+                        <span id="alertAiBadge" class="badge bg-success">AN TOÀN</span>
+                    </div>
+                    <p id="alertAiText" class="small text-dark mb-0"></p>
+                </div>
+
+                <input type="hidden" id="pendingVoucherId" value="0">
+            </div>
+            <div class="modal-footer p-3 bg-light">
+                <button type="button" onclick="handleSellerDecision(false)" class="btn btn-outline-danger rounded-pill">Từ Chối</button>
+                <button type="button" onclick="handleSellerDecision(true)" class="btn btn-success fw-bold rounded-pill px-4">Đồng Ý Cấp Hạn Mức</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL XEM & TẢI HỒ SƠ GIẤY TỜ KIỂM ĐỊNH -->
+@if (Model.Phien.AnhGiayToKiemDinhList.Count > 0)
+{
+    <div class="modal fade" id="docsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content bg-white text-dark rounded-4 overflow-hidden shadow-lg border-0">
+                <div class="modal-header border-bottom p-3 bg-light">
+                    <h5 class="modal-title fw-bold text-navy"><i class="bi bi-file-earmark-check-fill me-2 text-success"></i>Hồ Sơ Giấy Tờ Kiểm Định Nguồn Gốc (@Model.Phien.AnhGiayToKiemDinhList.Count tệp)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-3">
+                    <div class="d-flex flex-column gap-3">
+                        @for (int i = 0; i < Model.Phien.AnhGiayToKiemDinhList.Count; i++)
+                        {
+                            var docUrl = Model.Phien.AnhGiayToKiemDinhList[i];
+                            var docName = System.IO.Path.GetFileName(docUrl);
+                            <div class="card border rounded-3 p-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-bold text-primary"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Tài liệu @(i + 1): @docName</span>
+                                    <div class="d-flex gap-2">
+                                        <a href="@docUrl" target="_blank" class="btn btn-sm btn-outline-primary px-3">
+                                            <i class="bi bi-eye me-1"></i> Mở xem
+                                        </a>
+                                        <a href="@docUrl" download class="btn btn-sm btn-success px-3">
+                                            <i class="bi bi-download me-1"></i> Tải về máy
+                                        </a>
+                                    </div>
+                                </div>
+                                @if (docUrl.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || docUrl.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) || docUrl.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || docUrl.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <div class="text-center bg-dark rounded-3 p-2">
+                                        <img src="@docUrl" class="img-fluid rounded" style="max-height: 350px; object-fit: contain;" alt="@docName" />
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- MODAL XEM & TẢI NHIỀU VIDEO THỰC TẾ -->
+@if (Model.Phien.DanhSachVideoList.Count > 0)
+{
+    <div class="modal fade" id="videoModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content bg-dark text-white rounded-4 overflow-hidden shadow-lg border-0">
+                <div class="modal-header border-bottom border-secondary border-opacity-25 p-3">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-camera-reels-fill me-2 text-danger"></i>Video Review Thực Tế Sản Phẩm (@Model.Phien.DanhSachVideoList.Count video)</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-3">
+                    @for (int i = 0; i < Model.Phien.DanhSachVideoList.Count; i++)
+                    {
+                        var vidUrl = Model.Phien.DanhSachVideoList[i];
+                        <div class="card bg-secondary bg-opacity-25 border-0 rounded-4 p-3 mb-3 text-start">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-bold text-warning"><i class="bi bi-play-circle me-1"></i>Video @(i + 1)</span>
+                                <a href="@vidUrl" download class="btn btn-sm btn-outline-warning rounded-pill px-3">
+                                    <i class="bi bi-download me-1"></i> Tải Video @(i + 1)
+                                </a>
+                            </div>
+                            @if (vidUrl.Contains("youtube.com") || vidUrl.Contains("youtu.be"))
+                            {
+                                <div class="ratio ratio-16x9">
+                                    <iframe src="@vidUrl.Replace("watch?v=", "embed/")" allowfullscreen class="rounded-3"></iframe>
+                                </div>
+                            }
+                            else
+                            {
+                                <video controls class="w-100 rounded-3 shadow" style="max-height: 400px; background: #000;">
+                                    <source src="@vidUrl">
+                                    Trình duyệt không hỗ trợ xem video.
+                                </video>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+<script>
+    function changeMainImage(url) {
+        const mainImg = document.getElementById('mainProductImage');
+        const dlBtn = document.getElementById('btnDownloadMainImage');
+        if (mainImg) mainImg.src = url;
+        if (dlBtn) dlBtn.href = url;
+    }
+    const maPhien = @Model.Phien.MaPhien;
+    let endTime = new Date("@DateTime.SpecifyKind(Model.Phien.ThoiDiemKetThuc, DateTimeKind.Utc).ToString("o")");
+    let buocGia = @Model.Phien.BuocGiaToiThieu.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    const isSeller = @(Model.IsSeller ? "true" : "false");
+
+    // 1. KẾT NỐI SIGNALR
+    const connection = new signalR.HubConnectionBuilder()
+        .withUrl("/auctionHub")
+        .withAutomaticReconnect()
+        .build();
+
+    connection.start().then(() => {
+        document.getElementById("connectionBadge").className = "badge bg-success px-3 py-2 rounded-pill";
+        document.getElementById("connectionBadge").innerHTML = '<i class="bi bi-wifi me-1"></i> SignalR Đã Kết Nối';
+        connection.invoke("JoinAuction", maPhien);
+    }).catch(err => {
+        console.error("SignalR Error: ", err);
+        document.getElementById("connectionBadge").className = "badge bg-danger px-3 py-2 rounded-pill";
+        document.getElementById("connectionBadge").innerHTML = '<i class="bi bi-x-circle me-1"></i> Mất kết nối';
+    });
+
+    // 2. NHẬN SỰ KIỆN ĐẶT GIÁ MỚI REAL-TIME
+    connection.on("ReceiveNewBid", (data) => {
+        document.getElementById("currentPriceDisplay").innerHTML = data.giaHienTaiFormatted;
+        document.getElementById("leadingBidderName").innerText = data.tenNguoiDau;
+        document.getElementById("totalBidsCount").innerText = data.tongLuotDau;
+
+        const inputBid = document.getElementById("inputBidAmount");
+        if (inputBid) {
+            inputBid.min = data.buocGiaTiepTheo;
+            inputBid.value = data.buocGiaTiepTheo;
+        }
+
+        const container = document.getElementById("priceContainer");
+        container.style.backgroundColor = "#fef3c7";
+        setTimeout(() => { container.style.backgroundColor = "#f8f9fa"; }, 800);
+
+        if (data.daGiaHan) {
+            endTime = new Date(data.thoiDiemKetThuc);
+            const badge = document.getElementById("extensionBadge");
+            badge.style.display = "inline-block";
+            setTimeout(() => { badge.style.display = "none"; }, 5000);
+        }
+
+        const tbody = document.getElementById("bidHistoryTableBody");
+        const now = new Date().toLocaleTimeString('vi-VN');
+        const row = '<tr>' +
+            '<td>' + now + '</td>' +
+            '<td>' + data.tenNguoiDau + '</td>' +
+            '<td class="fw-bold text-danger">' + data.giaHienTaiFormatted + '</td>' +
+            '<td><span class="badge bg-success">Dẫn đầu</span></td>' +
+        '</tr>';
+        tbody.insertAdjacentHTML('afterbegin', row);
+    });
+
+    connection.on("ReceiveBidError", (message) => {
+        alert(message);
+    });
+
+    connection.on("ReceiveChatMessage", (data) => {
+        const box = document.getElementById("chatMessagesBox");
+        const msg = '<div class="mb-2">' +
+            '<small class="text-muted">[' + data.thoiGian + ']</small> ' +
+            '<strong>' + data.tenNguoiGui + ':</strong> ' + data.noiDung +
+        '</div>';
+        box.insertAdjacentHTML('beforeend', msg);
+        box.scrollTop = box.scrollHeight;
+    });
+
+    connection.on("ReceiveVoucherRequest", (data) => {
+        if (!isSeller) return;
+
+        document.getElementById("alertBuyerName").innerText = data.tenNguoiMua;
+        document.getElementById("alertRequestedAmount").innerText = data.soTienXinThemFormatted;
+        document.getElementById("alertBuyerReason").innerText = data.lyDo;
+        document.getElementById("alertAiBadge").className = data.aiBadgeClass;
+        document.getElementById("alertAiBadge").innerText = data.aiRiskLevel;
+        document.getElementById("alertAiText").innerText = data.aiRecommendation;
+        document.getElementById("pendingVoucherId").value = data.maBaoLanh;
+
+        const modal = new bootstrap.Modal(document.getElementById('modalSellerVoucherAlert'));
+        modal.show();
+    });
+
+    connection.on("ReceiveVoucherDecision", (data) => {
+        if (data.dongY) {
+            alert('Chúc mừng! Người bán đã đồng ý bảo lãnh thêm ' + data.soTienFormatted + ' cho bạn trong phiên này!');
+            location.reload();
+        } else {
+            alert("Người bán đã từ chối yêu cầu cấp thêm hạn mức của bạn.");
+        }
+    });
+
+    function submitBid() {
+        const input = document.getElementById("inputBidAmount");
+        const amount = parseFloat(input.value);
+        if (isNaN(amount) || amount <= 0) return;
+        connection.invoke("PlaceBid", maPhien, amount);
+    }
+
+    function addBidStep(step) {
+        const input = document.getElementById("inputBidAmount");
+        input.value = parseFloat(input.value || 0) + step;
+    }
+
+    function sendChatMessage() {
+        const input = document.getElementById("inputChatMessage");
+        const msg = input.value.trim();
+        if (!msg) return;
+        connection.invoke("SendChatMessage", maPhien, msg);
+        input.value = "";
+    }
+
+    function submitVoucherRequest() {
+        const amount = parseFloat(document.getElementById("inputXinThem").value);
+        const reason = document.getElementById("inputLyDoXin").value.trim();
+        if (isNaN(amount) || amount <= 0) {
+            alert("Vui lòng nhập số tiền hợp lệ!");
+            return;
+        }
+        connection.invoke("RequestCreditVoucher", maPhien, amount, reason);
+        bootstrap.Modal.getInstance(document.getElementById('modalXinBaoLanh')).hide();
+        alert("Đã gửi yêu cầu cấp bảo lãnh đến Người bán kèm báo cáo tín nhiệm AI!");
+    }
+
+    function handleSellerDecision(agree) {
+        const voucherId = parseInt(document.getElementById("pendingVoucherId").value);
+        connection.invoke("ApproveCreditVoucher", voucherId, agree);
+        bootstrap.Modal.getInstance(document.getElementById('modalSellerVoucherAlert')).hide();
+    }
+
+    function approveVoucher(voucherId, agree) {
+        connection.invoke("ApproveCreditVoucher", voucherId, agree);
+        location.reload();
+    }
+
+    function updateCountdown() {
+        const timerEl = document.getElementById("countdownTimer");
+        if (!timerEl) return;
+        const now = new Date();
+        const diff = endTime - now;
+        if (isNaN(diff) || diff <= 0) {
+            timerEl.innerText = "00:00:00 (HẾT GIỜ)";
+            return;
+        }
+        const hours = Math.floor(diff / (1000 * 60 * 60));
+        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+        timerEl.innerText =
+            String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+</script>
+}

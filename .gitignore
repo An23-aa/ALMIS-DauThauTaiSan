@@ -1,0 +1,14 @@
+# Build & Visual Studio folders
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+
+# Local secrets (keep real Gmail AppPassword strictly local)
+**/appsettings.Development.json
+
+# User uploaded test media (avoid pushing heavy local test videos/images)
+**/wwwroot/uploads/*
+!**/wwwroot/uploads/.gitkeep

@@ -1,0 +1,235 @@
+﻿@model SanGiaoDichTrungGian.Models.AuctionDeliveryViewModel
+@{
+    ViewData["Title"] = "Biên Bản Giao Nhận & Minh Chứng PoD • Phiên #" + Model.Phien.MaPhien;
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <nav aria-label="breadcrumb" class="mb-3">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a asp-action="Index">Sàn Đấu Giá</a></li>
+                    <li class="breadcrumb-item"><a asp-action="Room" asp-route-id="@Model.Phien.MaPhien">Phòng #@Model.Phien.MaPhien</a></li>
+                    <li class="breadcrumb-item active">Biên Bản Giao Nhận & PoD</li>
+                </ol>
+            </nav>
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show rounded-4" role="alert">
+                    <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show rounded-4" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden mb-4">
+                <div class="card-header bg-dark text-white p-4" style="background: linear-gradient(135deg, #0a0f1d 0%, #172554 100%) !important;">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold mb-2">
+                                BIÊN BẢN BÀN GIAO & ĐỐI SOÁT TÀI SẢN
+                            </span>
+                            <h3 class="fw-bold mb-1">Biên Bản Bàn Giao & Nghiệm Thu Tài Sản</h3>
+                            <p class="mb-0 text-white-50">Tài sản thanh lý: <strong>@Model.Phien.TieuDe</strong></p>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge @(Model.Phien.TrangThai == "HOAN_TAT" ? "bg-success" : "bg-warning text-dark") fs-6 px-3 py-2 rounded-pill">
+                                @(Model.Phien.TrangThai switch {
+                                    "HOAN_TAT" => "BÀN GIAO HOÀN TẤT",
+                                    "THAT_BAI_BUNG_KEO" => "VI PHẠM BỎ THẦU",
+                                    _ => "ĐANG TIẾN HÀNH BÀN GIAO"
+                                })
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <!-- THÔNG TIN KẾT QUẢ PHIÊN -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <small class="text-muted d-block">Giá trúng thầu cuối cùng:</small>
+                                <span class="fs-4 fw-bold text-danger">@Model.Phien.GiaHienTai.ToString("N0") VNĐ</span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <small class="text-muted d-block">Bên bàn giao (Doanh nghiệp):</small>
+                                <strong>@(Model.Phien.NguoiBan?.HoVaTen ?? "Đại diện công ty")</strong>
+                                <div class="small text-muted">Liên hệ: @(Model.Phien.NguoiBan?.SoDienThoai ?? "Hệ thống nội bộ")</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 bg-light rounded-3 border">
+                                <small class="text-muted d-block">Bên nhận bàn giao (Đối tác trúng thầu):</small>
+                                <strong>@(Model.Phien.NguoiThangCuoc?.HoVaTen ?? "Đối tác")</strong>
+                                <div class="small text-muted">Liên hệ: @(Model.Phien.NguoiThangCuoc?.SoDienThoai ?? "Hệ thống nội bộ")</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <!-- BƯỚC 1: CHỦ TÀI SẢN TẢI LÊN BIÊN BẢN BÀN GIAO CÓ CHỮ KÝ HAI BÊN -->
+                        <div class="col-md-6">
+                            <div class="card border rounded-4 p-4 h-100">
+                                <h5 class="fw-bold text-dark mb-3">
+                                    <span class="badge bg-primary rounded-circle me-2">1</span>Biên Bản Bàn Giao Tài Sản (Chữ Ký 2 Bên)
+                                </h5>
+
+                                @if (Model.MinhChung != null && !string.IsNullOrEmpty(Model.MinhChung.MaVanDon))
+                                {
+                                    <div class="mb-3">
+                                        <small class="text-muted d-block">Hình thức bàn giao:</small>
+                                        <strong class="text-primary fs-6">
+                                            @(Model.MinhChung.DonViVanChuyen == "GIAO_TRUC_TIEP" ? "Giao nhận trực tiếp tại kho doanh nghiệp" : Model.MinhChung.DonViVanChuyen)
+                                        </strong>
+                                    </div>
+                                    <div class="mb-3">
+                                        <small class="text-muted d-block">Số hợp đồng kinh tế / Mã biên bản:</small>
+                                        <code class="fs-5 fw-bold text-dark">@Model.MinhChung.MaVanDon</code>
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(Model.MinhChung.AnhPhieuGuiHang))
+                                    {
+                                        <div class="mb-3">
+                                            <small class="text-muted d-block mb-1">Ảnh chụp biên bản bàn giao có chữ ký:</small>
+                                            <a href="@Model.MinhChung.AnhPhieuGuiHang" target="_blank">
+                                                <img src="@Model.MinhChung.AnhPhieuGuiHang" class="img-fluid rounded-3 border" style="max-height: 200px;">
+                                            </a>
+                                        </div>
+                                    }
+                                    <div class="alert alert-success small rounded-3 mb-0">
+                                        <i class="bi bi-check-circle me-1"></i> Chủ tài sản đã tải biên bản bàn giao vào lúc @Model.MinhChung.NgayTao.ToLocalTime().ToString("dd/MM/yyyy HH:mm").
+                                    </div>
+                                }
+                                else if (Model.IsSeller || Model.IsAdmin)
+                                {
+                                    <form asp-action="SubmitDeliveryProof" method="post" enctype="multipart/form-data">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="maPhien" value="@Model.Phien.MaPhien" />
+
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold small">Hình thức bàn giao:</label>
+                                            <select name="donViVanChuyen" class="form-select">
+                                                <option value="GIAO_TRUC_TIEP">Giao nhận trực tiếp tại kho / trụ sở doanh nghiệp</option>
+                                                <option value="VAN_TAI_CHUYEN_DUNG">Giao qua đơn vị vận tải chuyên dụng</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold small">Số hợp đồng kinh tế / Mã biên bản:</label>
+                                            <input type="text" name="maVanDon" class="form-control" placeholder="Ví dụ: HĐKT-2026-089" required />
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold small">Tải ảnh chụp biên bản bàn giao có chữ ký 2 bên:</label>
+                                            <input type="file" name="fileBienBan" class="form-control mb-2" accept="image/*,application/pdf" />
+                                            <input type="text" name="anhPhieuGuiHang" class="form-control form-control-sm" placeholder="Hoặc dán đường dẫn ảnh biên bản (nếu có)" />
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold small">Ghi chú hiện trạng bàn giao:</label>
+                                            <textarea name="ghiChu" class="form-control" rows="2" placeholder="Tình trạng tài sản, phụ tùng, giấy tờ gốc đã bàn giao..."></textarea>
+                                        </div>
+                                        <button type="submit" class="btn btn-dark w-100 fw-bold rounded-pill">
+                                            <i class="bi bi-upload me-1"></i> Lưu Biên Bản Bàn Giao
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <div class="text-center py-4 text-muted">
+                                        <i class="bi bi-hourglass-split fs-2 text-warning"></i>
+                                        <p class="mt-2 mb-0">Đang chờ Chủ tài sản ký kết hợp đồng và cập nhật biên bản bàn giao...</p>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- BƯỚC 2: ĐỐI TÁC XÁC NHẬN NGHIỆM THU HOẶC GHI NHẬN BỎ THẦU -->
+                        <div class="col-md-6">
+                            <div class="card border rounded-4 p-4 h-100">
+                                <h5 class="fw-bold text-dark mb-3">
+                                    <span class="badge bg-success rounded-circle me-2">2</span>Nghiệm Thu Tài Sản & Cập Nhật Tín Nhiệm
+                                </h5>
+
+                                @if (Model.Phien.TrangThai == "HOAN_TAT")
+                                {
+                                    <div class="text-center py-4 text-success">
+                                        <i class="bi bi-check-circle-fill display-4 text-success"></i>
+                                        <h5 class="fw-bold mt-3">NGHIỆM THU BÀN GIAO HOÀN TẤT!</h5>
+                                        <p class="small text-muted mb-0">
+                                            Hai bên đã hoàn tất đối chứng hiện trạng và ký biên bản bàn giao. Hội đồng sẽ xem xét nâng điểm tín nhiệm đối tác (thang điểm 1 - 7 ⭐).
+                                        </p>
+                                    </div>
+                                }
+                                else if (Model.Phien.TrangThai == "THAT_BAI_BUNG_KEO")
+                                {
+                                    <div class="text-center py-4 text-danger">
+                                        <i class="bi bi-x-circle-fill display-4 text-danger"></i>
+                                        <h5 class="fw-bold mt-3">ĐỐI TÁC TỪ CHỐI KÝ HỢP ĐỒNG / BỎ THẦU!</h5>
+                                        <p class="small text-muted mb-0">
+                                            Hồ sơ vi phạm đã gửi Hội đồng thẩm định để hạ điểm tín nhiệm (xuống 1 ⭐). Chủ tài sản có thể quay lại Phòng đấu giá để kích hoạt Đối tác Hạng 2 (Runner-up).
+                                        </p>
+                                    </div>
+                                }
+                                else if (Model.IsBuyer)
+                                {
+                                    <p class="small text-muted mb-3">
+                                        Sau khi hoàn tất chuyển khoản ngân hàng theo hợp đồng kinh tế và kiểm tra tài sản thực tế đúng như hồ sơ mô tả, đối tác bấm xác nhận nghiệm thu bên dưới.
+                                    </p>
+                                    <form asp-action="ConfirmReceived" method="post" enctype="multipart/form-data">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="maPhien" value="@Model.Phien.MaPhien" />
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold small">Tải ảnh hiện trạng tài sản đối chứng lúc nhận (Tùy chọn):</label>
+                                            <input type="file" name="fileAnhNhanHang" class="form-control mb-2" accept="image/*" />
+                                            <input type="text" name="anhNhanHang" class="form-control form-control-sm" placeholder="Hoặc dán link ảnh đối chứng" />
+                                        </div>
+                                        <button type="submit" class="btn btn-success btn-lg w-100 fw-bold rounded-pill shadow-sm" onclick="return confirm('Xác nhận đã kiểm tra tài sản thực tế, ký biên bản bàn giao và hoàn tất thanh toán theo hợp đồng?')">
+                                            <i class="bi bi-check-circle-fill me-1"></i> XÁC NHẬN NGHIỆM THU BÀN GIAO
+                                        </button>
+                                    </form>
+                                }
+                                else if (Model.IsSeller || Model.IsAdmin)
+                                {
+                                    <p class="small text-muted mb-3">
+                                        Đang chờ Đối tác trúng thầu kiểm tra đối chứng và bấm xác nhận nghiệm thu bàn giao.
+                                    </p>
+                                    <hr>
+                                    <div class="p-3 bg-danger bg-opacity-10 rounded-3 border border-danger">
+                                        <h6 class="fw-bold text-danger mb-1"><i class="bi bi-shield-slash me-1"></i>Trường hợp Đối tác Từ Chối Ký Hợp Đồng / Bỏ Thầu:</h6>
+                                        <p class="small text-muted mb-2">
+                                            Nếu đối tác thắng thầu không đến ký hợp đồng hoặc từ chối nhận tài sản, ghi nhận vi phạm để hạ điểm tín nhiệm và chuyển quyền mua cho Hạng 2 (Runner-up).
+                                        </p>
+                                        <form asp-action="ReportDeadbeat" method="post" onsubmit="return confirm('Xác nhận đối tác này vi phạm cam kết bỏ thầu? Hệ thống sẽ ghi nhận hạ điểm tín nhiệm!');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="maPhien" value="@Model.Phien.MaPhien" />
+                                            <div class="mb-2">
+                                                <input type="text" name="lyDo" class="form-control form-control-sm" placeholder="Nhập lý do (không liên hệ được, từ chối ký hợp đồng...)" required />
+                                            </div>
+                                            <button type="submit" class="btn btn-danger btn-sm fw-bold rounded-pill">
+                                                <i class="bi bi-slash-circle me-1"></i> Báo Cáo Vi Phạm Hợp Đồng
+                                            </button>
+                                        </form>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="text-center py-4 text-muted">
+                                        <i class="bi bi-eye fs-2"></i>
+                                        <p class="mt-2 mb-0">Bạn đang xem biên bản bàn giao với tư cách quan sát.</p>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

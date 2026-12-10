@@ -1,0 +1,370 @@
+﻿@using System.Security.Claims
+@inject SanGiaoDichTrungGian.Models.EscrowDbContext _layoutDb
+@{
+    int layoutScore = 5;
+    if (User.Identity?.IsAuthenticated == true && long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out long layoutUid))
+    {
+        layoutScore = _layoutDb.TinNhiemNguoiDungs
+            .Where(t => t.MaNguoiDung == layoutUid)
+            .Select(t => t.DiemTinNhiem)
+            .FirstOrDefault();
+        if (layoutScore <= 0) layoutScore = 5;
+    }
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ALMIS • Hệ Thống Đấu Thầu Tài Sản Doanh Nghiệp</title>
+    
+    <!-- Google Fonts & Bootstrap 5 & Icons -->
+    
+    <!-- Google Fonts & Bootstrap 5 & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        :root {
+            --gold-primary: #D4AF37;
+            --gold-light: #FBF5B7;
+            --gold-dark: #AA771C;
+            --gold-gradient: linear-gradient(135deg, #BF953F 0%, #FCF6BA 25%, #B38728 50%, #FBF5B7 75%, #AA771C 100%);
+            --gold-gradient-soft: linear-gradient(135deg, #D4AF37 0%, #EDC967 50%, #9B7811 100%);
+            --dark-onyx: #070B14;
+            --dark-surface: #0E1626;
+            --dark-card: #131E33;
+            --dark-border: rgba(212, 175, 55, 0.25);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #070B14;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(212, 175, 55, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(212, 175, 55, 0.05) 0%, transparent 40%);
+            color: #E2E8F0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* TEXT METALLIC GOLD SHINE */
+        .text-gold {
+            background: var(--gold-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        .text-gold-pure {
+            color: #E5C158 !important;
+        }
+
+        
+
+        /* SHIMMER EFFECT KEYFRAMES (QUÉT SÁNG ÓNG ÁNH) */
+        @@keyframes goldSweep {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        @@keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(212, 175, 55, 0.25); }
+            50% { box-shadow: 0 0 30px rgba(212, 175, 55, 0.55), 0 0 10px rgba(255, 246, 186, 0.4); }
+        }
+
+        @@keyframes borderSparkle {
+            0%, 100% { border-color: rgba(212, 175, 55, 0.3); }
+            50% { border-color: rgba(252, 246, 186, 0.85); }
+        }
+
+        .gold-shimmer-btn {
+            background: linear-gradient(90deg, #BF953F 0%, #FCF6BA 35%, #BF953F 60%, #AA771C 100%);
+            background-size: 200% auto;
+            color: #0B0F19 !important;
+            font-weight: 800;
+            border: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: goldSweep 4s linear infinite;
+            box-shadow: 0 4px 18px rgba(212, 175, 55, 0.35);
+        }
+
+        .gold-shimmer-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(212, 175, 55, 0.6);
+            color: #000000 !important;
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #facc15 0%, #eab308 50%, #ca8a04 100%) !important;
+            color: #0b111e !important;
+            font-weight: 800 !important;
+            border: 1px solid #fef08a !important;
+            box-shadow: 0 4px 15px rgba(234, 179, 8, 0.45);
+            transition: all 0.25s ease;
+        }
+
+        .btn-gold:hover {
+            background: linear-gradient(135deg, #fef08a 0%, #facc15 50%, #eab308 100%) !important;
+            color: #000000 !important;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 22px rgba(234, 179, 8, 0.7);
+        }
+
+        /* TOPBAR LUXURY */
+        .auction-topbar {
+            background: #04070D;
+            color: #94A3B8;
+            font-size: 0.78rem;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.15);
+        }
+
+        /* MAIN NAVBAR LUXURY DARK */
+        .auction-navbar {
+            background: rgba(14, 22, 38, 0.95);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--dark-border);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.6);
+            padding: 14px 0;
+        }
+
+        .brand-hammer-luxury {
+            background: var(--gold-gradient);
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #070B14;
+            font-size: 1.25rem;
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .navbar-brand .brand-title {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 900;
+            font-size: 1.45rem;
+            background: var(--gold-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
+        }
+
+        .nav-link {
+            font-weight: 700;
+            font-size: 0.88rem;
+            color: #E2E8F0 !important;
+            padding: 6px 10px !important;
+            border-radius: 999px;
+            transition: all 0.25s ease;
+            white-space: nowrap !important;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: #FFFFFF !important;
+            background: rgba(212, 175, 55, 0.2);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+        }
+
+        /* TEXT MUTED NỔI BẬT KHÔNG BỊ CHÌM TRÊN NỀN TỐI */
+        .text-muted {
+            color: #94A3B8 !important;
+        }
+
+        /* CARD LUXURY STYLE */
+        .card-luxury {
+            background: var(--dark-card) !important;
+            border: 1px solid var(--dark-border) !important;
+            border-radius: 20px !important;
+            color: #E2E8F0;
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card-luxury:hover {
+            transform: translateY(-8px);
+            border-color: rgba(212, 175, 55, 0.6) !important;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8), 0 0 25px rgba(212, 175, 55, 0.25) !important;
+        }
+
+        .badge-gold {
+            background: var(--gold-gradient);
+            color: #0B0F19;
+            font-weight: 800;
+            box-shadow: 0 2px 10px rgba(212, 175, 55, 0.3);
+        }
+
+        .badge-gold-outline {
+            background: rgba(212, 175, 55, 0.1);
+            color: #FBF5B7;
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            font-weight: 700;
+        }
+
+        footer {
+            background: #04070D;
+            color: #64748B;
+            margin-top: auto;
+            border-top: 1px solid rgba(212, 175, 55, 0.15);
+            font-size: 0.88rem;
+        }
+    </style>
+
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <!-- TOPBAR AN TOÀN & MINH BẠCH TÍN NHIỆM -->
+    <div class="auction-topbar">
+        <div class="container-fluid px-lg-4 px-2 d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-warning text-dark px-2 py-1 fw-bold">PORTAL DOANH NGHIỆP</span>
+                <span>Hệ thống thông tin Quản lý Đấu thầu & Thanh lý Tài sản (Phê duyệt đa cấp & Xếp hạng đối tác)</span>
+            </div>
+            <div class="d-flex align-items-center gap-3 d-none d-md-flex small">
+                <span><i class="bi bi-star-fill text-warning me-1"></i> Xếp hạng năng lực đối tác (1 - 7 ⭐)</span>
+                <span>•</span>
+                <span><i class="bi bi-clipboard-check text-info me-1"></i> Biên bản bàn giao & nghiệm thu</span>
+                <span>•</span>
+                <span><i class="bi bi-shield-check text-warning me-1"></i> Kiểm soát tuân thủ quy trình</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN AUCTION NAVBAR -->
+    <nav class="navbar navbar-expand-lg auction-navbar">
+        <div class="container-fluid px-lg-3 px-2">
+            <a class="navbar-brand d-flex align-items-center me-2" asp-controller="Auction" asp-action="Index">
+                <span class="brand-hammer-luxury me-2" style="width: 36px; height: 36px; font-size: 1.1rem;">
+                    <i class="bi bi-building-check"></i>
+                </span>
+                <div>
+                    <span class="brand-title fs-5">ALMIS</span>
+                    <span class="badge bg-warning text-dark ms-1 fw-bold" style="font-size: 0.6rem;">TÀI SẢN DOANH NGHIỆP</span>
+                </div>
+            </a>
+
+            <button class="navbar-toggler text-white border-0" type="button" data-bs-toggle="collapse" data-bs-target="#auctionNavbar">
+                <i class="bi bi-list fs-2"></i>
+            </button>
+
+            <div class="collapse navbar-collapse" id="auctionNavbar">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-lg-center gap-0">
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Auction" asp-action="Index">
+                            <i class="bi bi-building me-1"></i> Sảnh Đấu Thầu
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Auction" asp-action="Index" asp-route-hinhThuc="DANG_DIEN_RA">
+                            <i class="bi bi-broadcast text-danger me-1"></i> Đang Diễn Ra
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Auction" asp-action="Index" asp-route-hinhThuc="HEN_GIO">
+                            <i class="bi bi-clock-history text-info me-1"></i> Hẹn Giờ
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-warning fw-bold" asp-controller="Auction" asp-action="Create">
+                            <i class="bi bi-file-earmark-plus me-1"></i> Lập Đề Xuất
+                        </a>
+                    </li>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Auction" asp-action="MyAuctions">
+                                <i class="bi bi-collection me-1"></i> Hồ Sơ Của Tôi
+                            </a>
+                        </li>
+                    }
+                    @if (User.IsInRole("ADMIN") || User.IsInRole("MODERATOR"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link text-warning fw-bold text-nowrap" asp-controller="Auction" asp-action="AdminApprovals" asp-route-tab="auctions">
+                                <i class="bi bi-shield-check me-1"></i> Hội Đồng Thẩm Định
+                            </a>
+                        </li>
+                    }
+                </ul>
+
+                <!-- KHU VỰC THÀNH VIÊN & NÚT PHÂN QUYỀN ADMIN -->
+                <div class="d-flex align-items-center gap-2 flex-nowrap flex-shrink-0 ms-auto">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        @if (User.IsInRole("ADMIN") || User.IsInRole("MODERATOR"))
+                        {
+                            <!-- NÚT ĐỎ CHUYÊN BIỆT DÀNH CHO PHÂN QUYỀN -->
+                            <a asp-controller="Auction" asp-action="AdminApprovals" asp-route-tab="roles" class="btn btn-danger btn-sm px-2.5 py-1 rounded-pill fw-bold text-nowrap shadow-sm" style="font-size: 0.82rem;">
+                                <i class="bi bi-person-fill-gear me-1"></i> Phân Quyền
+                            </a>
+                        }
+
+                        <!-- THẺ ĐIỂM TÍN NHIỆM GỌN GÀNG 1 DÒNG -->
+                        <div class="d-flex align-items-center bg-dark bg-opacity-75 border border-warning border-opacity-50 rounded-pill px-2.5 py-1 text-nowrap" title="Điểm tín nhiệm đối tác hiện tại">
+                            <i class="bi bi-star-fill text-warning me-1 small"></i>
+                            <span class="text-warning fw-bold small">@layoutScore/7 ★</span>
+                        </div>
+
+                        <a asp-controller="Account" asp-action="Profile" class="btn btn-outline-light btn-sm d-flex align-items-center py-1 px-2.5 rounded-pill text-nowrap" style="font-size: 0.85rem;">
+                            <div class="bg-success rounded-circle me-1.5 d-inline-block" style="width: 7px; height: 7px;"></div>
+                            <span class="fw-bold me-1">@User.Identity?.Name</span>
+                            <i class="bi bi-patch-check-fill text-warning" title="Đã xác minh" style="font-size: 0.8rem;"></i>
+                        </a>
+
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline-danger btn-sm py-1 px-2 rounded-circle" title="Đăng xuất">
+                                <i class="bi bi-power"></i>
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-light btn-sm px-3 rounded-pill fw-bold text-nowrap">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Đăng Nhập
+                        </a>
+                        <a asp-controller="Account" asp-action="Register" class="btn btn-gold btn-sm px-3 rounded-pill fw-bold text-nowrap">
+                            <i class="bi bi-person-plus me-1"></i> Đăng Ký Tài Khoản
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main role="main" class="flex-grow-1">
+        @RenderBody()
+    </main>
+
+    <!-- FOOTER CHUYÊN NGHIỆP HTTT -->
+    <footer class="py-4 mt-5">
+        <div class="container">
+            <div class="row align-items-center g-3">
+                <div class="col-md-6 text-center text-md-start">
+                    <span class="text-white fw-bold">HỆ THỐNG THÔNG TIN QUẢN LÝ ĐẤU THẦU & THANH LÝ TÀI SẢN DOANH NGHIỆP</span>
+                    <p class="mb-0 text-white-50 small mt-1">
+                        Ứng dụng ASP.NET Core SignalR và SQL Server. Đồ án Chuyên ngành Hệ thống Thông tin (Năm 4, 10 tuần).
+                    </p>
+                </div>
+                <div class="col-md-6 text-center text-md-end text-white-50 small">
+                    <span>Số hóa quy trình thẩm định danh mục tài sản, kiểm soát hồ sơ & đấu thầu minh bạch</span>
+                    <div class="mt-1">
+                        <span class="text-warning">Tuân thủ quy chế quản lý tài chính & tài sản nội bộ doanh nghiệp</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

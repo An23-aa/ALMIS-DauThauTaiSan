@@ -1,0 +1,112 @@
+@model List<SanGiaoDichTrungGian.Models.PhienDauGia>
+@{
+    ViewData["Title"] = "Danh Mục Hồ Sơ Đề Xuất Của Tôi";
+}
+
+<div class="container py-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h3 class="fw-bold text-white mb-1"><i class="bi bi-collection-fill text-warning"></i> Hồ Sơ Tài Sản Của Tôi</h3>
+            <p class="text-white-50 mb-0">Theo dõi tiến độ thẩm duyệt hồ sơ xuất xứ tài sản và kết quả các phiên đấu thầu thanh lý.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-gold rounded-pill px-4 fw-bold shadow">
+            <i class="bi bi-plus-circle me-1"></i> Lập Hồ Sơ Mới
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-4 shadow-sm mb-4">
+            <i class="bi bi-check-circle-fill me-2 fs-5 align-middle"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 shadow-sm mb-4">
+            <i class="bi bi-exclamation-triangle-fill me-2 fs-5 align-middle"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="card card-luxury border-0 rounded-4 text-center py-5 shadow-lg">
+            <div class="card-body">
+                <i class="bi bi-inbox fs-1 text-warning mb-3 d-inline-block"></i>
+                <h4 class="fw-bold text-white">Bạn chưa lập hồ sơ đề xuất tài sản nào!</h4>
+                <p class="text-white-50">Hãy lập hồ sơ tài sản đầu tiên để gửi Hội đồng thẩm định phê duyệt.</p>
+                <a asp-action="Create" class="btn btn-gold rounded-pill px-4 py-2 fw-bold mt-2">
+                    <i class="bi bi-plus-circle me-1"></i> Lập đề xuất tài sản ngay
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var item in Model)
+            {
+                <div class="col-lg-6">
+                    <div class="card card-luxury border-0 rounded-4 shadow-lg overflow-hidden h-100" style="background: rgba(14, 22, 38, 0.95); border: 1px solid rgba(212, 175, 55, 0.25) !important;">
+                        <div class="card-header p-3 d-flex justify-content-between align-items-center" style="background: rgba(4, 7, 13, 0.7); border-bottom: 1px solid rgba(212, 175, 55, 0.15);">
+                            <span class="fw-bold text-warning">Tài Sản #@item.MaPhien - @item.DanhMuc</span>
+                            @if (item.TrangThaiKiemDuyet == "DA_DUYET_LEN_SAN")
+                            {
+                                <span class="badge bg-success px-3 py-2 rounded-pill"><i class="bi bi-check-circle-fill me-1"></i> ĐÃ PHÊ DUYỆT MỞ ĐẤU GIÁ</span>
+                            }
+                            else if (item.TrangThaiKiemDuyet == "TU_CHOI")
+                            {
+                                <span class="badge bg-danger px-3 py-2 rounded-pill"><i class="bi bi-x-circle me-1"></i> BỊ TỪ CHỐI</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-info text-dark px-3 py-2 rounded-pill"><i class="bi bi-hourglass-split me-1"></i> CHỜ HỘI ĐỒNG THẨM ĐỊNH</span>
+                            }
+                        </div>
+
+                        <div class="card-body p-4 text-white">
+                            <h5 class="fw-bold text-warning mb-2">@item.TieuDe</h5>
+                            <p class="small text-white-50 mb-3">
+                                Giá khởi điểm thẩm định: <strong class="text-danger">@item.GiaKhoiDiem.ToString("N0") VNĐ</strong> 
+                                | Yêu cầu tín nhiệm đối tác: <strong class="text-warning">@item.DiemTinNhiemYeuCau/7 ⭐</strong>
+                            </p>
+
+                            <!-- THÔNG TIN THẨM DUYỆT & GHI CHÚ -->
+                            <div class="p-3 rounded-3 mb-3" style="background: rgba(255,255,255,0.05); border: 1px dashed rgba(212,175,55,0.3);">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small text-white-50">Tình trạng kiểm tra hồ sơ:</span>
+                                    <span class="badge @(item.TrangThaiKiemDuyet == "DA_DUYET_LEN_SAN" ? "bg-success" : "bg-warning text-dark")">
+                                        @(item.TrangThaiKiemDuyet == "DA_DUYET_LEN_SAN" ? "HỒ SƠ HỢP LỆ" : "ĐANG RÀ SOÁT CHỨNG TỪ")
+                                    </span>
+                                </div>
+                                @if (!string.IsNullOrEmpty(item.GhiChuKiemDuyet))
+                                {
+                                    <div class="small text-info mt-2">
+                                        <i class="bi bi-info-circle me-1"></i> <strong>Ý kiến Hội đồng thẩm định:</strong> @item.GhiChuKiemDuyet
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="d-flex gap-2 mt-auto">
+                                @if (item.TrangThaiKiemDuyet == "DA_DUYET_LEN_SAN")
+                                {
+                                    <a asp-action="Room" asp-route-id="@item.MaPhien" class="btn btn-outline-warning w-100 rounded-pill fw-bold">
+                                        <i class="bi bi-door-open me-1"></i> Vào Phòng Đấu Giá / Đấu Thầu
+                                    </a>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-outline-light w-100 rounded-pill small" disabled>
+                                        <i class="bi bi-shield-check me-1"></i> Đang trong quy trình thẩm định hồ sơ kỹ thuật
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

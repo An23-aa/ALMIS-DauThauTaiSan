@@ -1,0 +1,305 @@
+﻿@model SanGiaoDichTrungGian.Models.CreateAuctionViewModel
+@{
+    ViewData["Title"] = "Lập Hồ Sơ Đề Xuất Thanh Lý Tài Sản Doanh Nghiệp";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+                <div class="card-header bg-navy text-white p-4" style="background: linear-gradient(135deg, #1b365d, #0d1b2a);">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold text-uppercase mb-2">Quy Trình Quản Trị Tài Sản Nội Bộ</span>
+                            <h3 class="fw-bold mb-1"><i class="bi bi-file-earmark-diff text-warning me-2"></i>Lập Hồ Sơ Đề Xuất Thanh Lý Tài Sản</h3>
+                            <p class="mb-0 text-white-50">Bộ phận Quản lý tài sản số hóa thông tin kỹ thuật, hồ sơ xuất xứ gửi Hội đồng thẩm định phê duyệt.</p>
+                        </div>
+                        <div class="text-end d-none d-md-block">
+                            <span class="badge bg-success bg-opacity-75 px-3 py-2 fs-6 rounded-pill"><i class="bi bi-check-circle"></i> Số Hóa Nghiệp Vụ</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    @if (!ViewData.ModelState.IsValid && ViewData.ModelState.ErrorCount > 0)
+                    {
+                        <div class="alert alert-danger mb-4">
+                            <div asp-validation-summary="All" class="text-danger mb-0"></div>
+                        </div>
+                    }
+
+                    <form asp-action="Create" method="post" enctype="multipart/form-data" id="auctionForm">
+                        @Html.AntiForgeryToken()
+
+                        <div class="row g-4">
+                            <!-- 1. THÔNG TIN TÀI SẢN THANH LÝ -->
+                            <div class="col-md-8">
+                                <label asp-for="TieuDe" class="form-label fw-bold text-navy"></label>
+                                <input asp-for="TieuDe" class="form-control form-control-lg rounded-3" placeholder="Ví dụ: Xe tải Hyundai Porter H150 công vụ (2020) / Lô 15 máy tính văn phòng" />
+                                <span asp-validation-for="TieuDe" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="DanhMuc" class="form-label fw-bold text-navy"></label>
+                                <select asp-for="DanhMuc" class="form-select form-select-lg rounded-3" id="selectDanhMuc">
+                                    <option value="XE_CO">🚗 Xe công vụ / Phương tiện vận tải</option>
+                                    <option value="CONG_NGHE">💻 Thiết bị CNTT / Máy tính văn phòng</option>
+                                    <option value="KHAC">⚙️ Máy móc nhà xưởng / Tài sản khác</option>
+                                </select>
+                            </div>
+
+                            <!-- PHÂN LOẠI TÀI SẢN & KIỂM ĐỊNH -->
+                            <div class="col-md-6">
+                                <label asp-for="LoaiHangHoa" class="form-label fw-bold text-navy"><i class="bi bi-shield-check text-primary"></i> Phân loại thẩm định hồ sơ</label>
+                                <select asp-for="LoaiHangHoa" class="form-select rounded-3" id="selectLoaiHangHoa">
+                                    <option value="GIA_TRI_CAO">⭐ Tài sản giá trị lớn (Xe công vụ, máy móc - BẮT BUỘC CÀ VẸT / HÓA ĐƠN VAT)</option>
+                                    <option value="THIET_BI_VAN_PHONG">📦 Thiết bị văn phòng / Bàn ghế dôi dư (Kiểm tra ảnh hiện trạng)</option>
+                                </select>
+                                <small class="text-muted d-block mt-1">Tài sản giá trị lớn bắt buộc đính kèm bản scan hóa đơn VAT, cà vẹt hoặc phiếu kiểm định để Hội đồng xét duyệt.</small>
+                            </div>
+
+                            <!-- NGƯỠNG ĐIỂM TÍN NHIỆM YÊU CẦU -->
+                            <div class="col-md-6">
+                                <label asp-for="DiemTinNhiemYeuCau" class="form-label fw-bold text-navy"><i class="bi bi-award-fill text-warning"></i> Yêu cầu Điểm Tín Nhiệm đối tác (1 - 7 ⭐)</label>
+                                <select asp-for="DiemTinNhiemYeuCau" class="form-select rounded-3">
+                                    <option value="5">Mức 5/7 ⭐ (Mặc định - Toàn bộ đối tác đã xác thực đều được tham gia)</option>
+                                    <option value="6">Mức 6/7 ⭐ (Đối tác uy tín đã hoàn tất tối thiểu 1 hợp đồng bàn giao)</option>
+                                    <option value="7">Mức 7/7 ⭐ (Đối tác chiến lược - Lịch sử nghiệm thu chuẩn mực)</option>
+                                </select>
+                                <small class="text-muted d-block mt-1">Đối tác có điểm tín nhiệm thấp hơn ngưỡng quy định sẽ bị khóa quyền đặt giá.</small>
+                            </div>
+
+                            <!-- GIẤY TỜ PHÁP LÝ KIỂM ĐỊNH NGUỒN GỐC -->
+                            <div class="col-12" id="boxGiayToKiemDinh">
+                                <div class="p-3 bg-light border border-primary border-opacity-50 rounded-4">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <label class="form-label fw-bold text-primary mb-0">
+                                            <i class="bi bi-file-earmark-arrow-up-fill me-1"></i> Tải Lên Hồ Sơ Pháp Lý (Cà Vẹt Xe / Hóa Đơn VAT / Giấy Kiểm Định)
+                                        </label>
+                                        <span class="badge bg-primary px-3 py-1 rounded-pill"><i class="bi bi-upload me-1"></i>Hỗ trợ tải nhiều tệp ảnh/PDF</span>
+                                    </div>
+
+                                    <div class="input-group mb-2">
+                                        <input type="file" name="FilesGiayToKiemDinh" class="form-control form-control-lg rounded-3" accept="image/*,application/pdf" multiple id="inputFileGiayTo" onchange="previewMultipleImages(this, 'previewGiayTo')" />
+                                    </div>
+                                    <small class="text-muted d-block mb-2">
+                                        Hội đồng thẩm định sẽ đối chiếu số khung, số máy, biển số, mã số thuế hóa đơn VAT trước khi phê duyệt mở phiên đấu giá.
+                                    </small>
+
+                                    <!-- Xem trước nhiều giấy tờ -->
+                                    <div id="previewGiayTo" class="mt-2 d-none p-3 bg-white rounded-3 border text-center shadow-sm"></div>
+
+                                    <!-- Tuỳ chọn dán link phụ nếu cần -->
+                                    <div class="accordion accordion-flush mt-2" id="accGiayTo">
+                                        <div class="accordion-item bg-transparent">
+                                            <button class="accordion-button collapsed py-1 px-0 text-muted small bg-transparent shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLinkGiayTo">
+                                                <i class="bi bi-link-45deg me-1"></i> Hoặc dán đường link online nếu ảnh đã có trên mạng
+                                            </button>
+                                            <div id="collapseLinkGiayTo" class="accordion-collapse collapse">
+                                                <input asp-for="AnhGiayToKiemDinh" class="form-control rounded-3 mt-2" placeholder="https://example.com/anh-ca-vet-xe.jpg" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span asp-validation-for="AnhGiayToKiemDinh" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <!-- MÔ TẢ CHI TIẾT -->
+                            <div class="col-12">
+                                <label asp-for="MoTaChiTiet" class="form-label fw-bold text-navy"></label>
+                                <textarea asp-for="MoTaChiTiet" class="form-control rounded-3" rows="4" placeholder="Mô tả kỹ tình trạng xe/máy móc, số km đã đi, phụ kiện kèm theo, chính sách bàn giao ngoài đời..."></textarea>
+                                <span asp-validation-for="MoTaChiTiet" class="text-danger small"></span>
+                            </div>
+
+                            <!-- HÌNH ẢNH & VIDEO SẢN PHẨM (TẢI NHIỀU TỆP TRỰC TIẾP) -->
+                            <div class="col-md-6">
+                                <div class="p-3 bg-light border rounded-4 h-100">
+                                    <label class="form-label fw-bold text-navy d-flex justify-content-between align-items-center">
+                                        <span><i class="bi bi-images text-warning me-1"></i> Tải Nhiều Hình Ảnh Sản Phẩm</span>
+                                        <span class="badge bg-warning text-dark fw-bold"><i class="bi bi-collection me-1"></i>Chọn nhiều ảnh</span>
+                                    </label>
+                                    <input type="file" name="FilesHinhAnh" class="form-control form-control-lg rounded-3 mb-2" accept="image/*" multiple id="inputFileAnhDaiDien" onchange="previewMultipleImages(this, 'previewAnhDaiDien')" />
+                                    <small class="text-muted d-block mb-2">Bạn có thể giữ phím Ctrl để chọn cùng lúc nhiều ảnh các góc độ khác nhau.</small>
+                                    
+                                    <!-- Xem trước nhiều ảnh sản phẩm dạng lưới -->
+                                    <div id="previewAnhDaiDien" class="mt-2 d-none p-3 bg-white rounded-3 border text-center shadow-sm"></div>
+
+                                    <!-- Tuỳ chọn link online nếu có -->
+                                    <div class="accordion accordion-flush mt-2" id="accAnh">
+                                        <div class="accordion-item bg-transparent">
+                                            <button class="accordion-button collapsed py-1 px-0 text-muted small bg-transparent shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLinkAnh">
+                                                <i class="bi bi-link-45deg me-1"></i> Hoặc dán link ảnh online (nếu không tải tệp)
+                                            </button>
+                                            <div id="collapseLinkAnh" class="accordion-collapse collapse">
+                                                <input asp-for="HinhAnhDaiDien" class="form-control rounded-3 mt-2" placeholder="https://images.unsplash.com/photo-..." />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span asp-validation-for="HinhAnhDaiDien" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="p-3 bg-light border rounded-4 h-100">
+                                    <label class="form-label fw-bold text-navy d-flex justify-content-between align-items-center">
+                                        <span><i class="bi bi-camera-reels-fill text-danger me-1"></i> Tải Nhiều Video Thực Tế</span>
+                                        <span class="badge bg-danger"><i class="bi bi-camera-video me-1"></i>Chọn nhiều video</span>
+                                    </label>
+                                    <input type="file" name="FilesVideo" class="form-control form-control-lg rounded-3 mb-2" accept="video/*" multiple id="inputFileVideo" onchange="previewMultipleVideos(this, 'previewVideo')" />
+                                    <small class="text-muted d-block mb-2">Tải video quay thực tế tiếng nổ máy xe, ngoại hình, tem nhãn phụ kiện...</small>
+                                    
+                                    <!-- Xem trước nhiều video -->
+                                    <div id="previewVideo" class="mt-2 d-none p-3 bg-white rounded-3 border text-center shadow-sm"></div>
+
+                                    <!-- Tuỳ chọn dán link youtube -->
+                                    <div class="accordion accordion-flush mt-2" id="accVideo">
+                                        <div class="accordion-item bg-transparent">
+                                            <button class="accordion-button collapsed py-1 px-0 text-muted small bg-transparent shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLinkVideo">
+                                                <i class="bi bi-link-45deg me-1"></i> Hoặc dán link video Youtube / Tiktok / Drive
+                                            </button>
+                                            <div id="collapseLinkVideo" class="accordion-collapse collapse">
+                                                <input asp-for="VideoDemoUrl" class="form-control rounded-3 mt-2" placeholder="https://youtube.com/watch?v=..." />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- GIÁ SÀN & BƯỚC GIÁ -->
+                            <div class="col-md-4">
+                                <label asp-for="GiaKhoiDiem" class="form-label fw-bold text-navy"></label>
+                                <div class="input-group">
+                                    <input asp-for="GiaKhoiDiem" type="number" class="form-control rounded-start-3" id="inputGiaKhoiDiem" placeholder="50000000" />
+                                    <span class="input-group-text">VNĐ</span>
+                                </div>
+                                <span asp-validation-for="GiaKhoiDiem" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="BuocGiaToiThieu" class="form-label fw-bold text-navy"></label>
+                                <div class="input-group">
+                                    <input asp-for="BuocGiaToiThieu" type="number" class="form-control rounded-start-3" id="inputBuocGia" placeholder="500000" />
+                                    <span class="input-group-text">VNĐ</span>
+                                </div>
+                                <span asp-validation-for="BuocGiaToiThieu" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label asp-for="ThoiLuongGio" class="form-label fw-bold text-navy"></label>
+                                <select asp-for="ThoiLuongGio" class="form-select rounded-3">
+                                    <option value="1">1 giờ (Đấu giá nhanh)</option>
+                                    <option value="6">6 giờ</option>
+                                    <option value="12">12 giờ</option>
+                                    <option value="24" selected>24 giờ (1 ngày - Khuyên dùng)</option>
+                                    <option value="48">48 giờ (2 ngày)</option>
+                                    <option value="72">72 giờ (3 ngày)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- QUY TRÌNH THẨM ĐỊNH -->
+                        <div class="alert alert-info border-0 rounded-3 mt-4 mb-4">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-shield-check fs-3 me-3 text-primary"></i>
+                                <div>
+                                    <div class="fw-bold">Quy trình thẩm định hồ sơ tài sản doanh nghiệp:</div>
+                                    <small class="text-muted">
+                                        Sau khi gửi đề xuất, hồ sơ sẽ được chuyển trực tiếp đến Hội đồng thẩm định để rà soát danh mục tài sản, kiểm tra chứng từ xuất xứ trước khi đưa lên sảnh đấu thầu công khai.
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mt-4">
+                            <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2 rounded-pill">
+                                <i class="bi bi-arrow-left"></i> Quay lại
+                            </a>
+                            <button type="submit" class="btn btn-primary px-5 py-3 rounded-pill fw-bold shadow-lg" style="background: linear-gradient(135deg, #1b365d, #2b547e);">
+                                <i class="bi bi-send-check me-2"></i> Gửi Đề Xuất Lên Hội Đồng Thẩm Định
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function previewMultipleImages(input, previewContainerId) {
+            const container = document.getElementById(previewContainerId);
+            container.innerHTML = '';
+            if (input.files && input.files.length > 0) {
+                container.classList.remove('d-none');
+                const header = document.createElement('div');
+                header.className = 'small fw-bold text-success mb-2 text-start';
+                header.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Đã chọn ${input.files.length} tệp ảnh:`;
+                container.appendChild(header);
+
+                const row = document.createElement('div');
+                row.className = 'row g-2 justify-content-start';
+
+                Array.from(input.files).forEach((file, index) => {
+                    const col = document.createElement('div');
+                    col.className = 'col-4 col-sm-3 position-relative';
+                    
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        col.innerHTML = `
+                            <div class="border rounded-3 p-1 bg-white shadow-sm h-100 text-center">
+                                <img src="${e.target.result}" class="img-fluid rounded-2" style="height: 85px; width: 100%; object-fit: cover;" />
+                                <div class="small text-truncate mt-1 text-muted" style="font-size: 0.7rem;">${file.name}</div>
+                            </div>
+                        `;
+                    };
+                    reader.readAsDataURL(file);
+                    row.appendChild(col);
+                });
+                container.appendChild(row);
+            } else {
+                container.classList.add('d-none');
+            }
+        }
+
+        function previewMultipleVideos(input, previewContainerId) {
+            const container = document.getElementById(previewContainerId);
+            container.innerHTML = '';
+            if (input.files && input.files.length > 0) {
+                container.classList.remove('d-none');
+                const header = document.createElement('div');
+                header.className = 'small fw-bold text-success mb-2 text-start';
+                header.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Đã chọn ${input.files.length} tệp video:`;
+                container.appendChild(header);
+
+                Array.from(input.files).forEach((file, index) => {
+                    const col = document.createElement('div');
+                    col.className = 'mb-2 text-start';
+                    const url = URL.createObjectURL(file);
+                    col.innerHTML = `
+                        <div class="border rounded-3 p-2 bg-white shadow-sm">
+                            <div class="small fw-bold text-truncate mb-1"><i class="bi bi-play-circle-fill text-danger me-1"></i>Video ${index + 1}: ${file.name}</div>
+                            <video controls class="w-100 rounded-2" style="max-height: 180px; background: #000;">
+                                <source src="${url}">
+                            </video>
+                        </div>
+                    `;
+                    container.appendChild(col);
+                });
+            } else {
+                container.classList.add('d-none');
+            }
+        }
+
+        // Tự động ẩn/hiện hộp kiểm định giấy tờ theo phân loại
+        document.getElementById('selectLoaiHangHoa')?.addEventListener('change', function() {
+            const box = document.getElementById('boxGiayToKiemDinh');
+            if (this.value === 'GIA_TRI_CAO') {
+                box.style.display = 'block';
+            } else {
+                box.style.display = 'none';
+            }
+        });
+    </script>
+}

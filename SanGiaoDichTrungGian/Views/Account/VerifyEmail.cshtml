@@ -1,0 +1,79 @@
+@model SanGiaoDichTrungGian.Models.VerifyEmailViewModel
+@{
+    ViewData["Title"] = "Xác Thực Hộp Thư Email";
+}
+
+<div class="row justify-content-center py-5">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+            <div class="card-header text-white text-center p-4" style="background: linear-gradient(135deg, #0b111e 0%, #1e293b 100%); border-bottom: 2px solid #eab308;">
+                <div class="mb-2">
+                    <span class="badge bg-warning text-dark px-3 py-1 rounded-pill fw-bold">XÁC THỰC EMAIL</span>
+                </div>
+                <h4 class="fw-bold mb-1 text-white">Xác Thực Hộp Thư Email</h4>
+                <p class="mb-0 text-white-50 small">Nhập mã xác thực OTP 6 số đã được gửi về Gmail để kích hoạt tài khoản</p>
+            </div>
+
+            <div class="card-body p-4 p-md-5 bg-white">
+                <div class="alert alert-light border rounded-3 p-3 mb-4 text-center">
+                    <i class="bi bi-envelope-check text-warning fs-3 d-block mb-1"></i>
+                    <div class="small text-muted">
+                        Mã OTP xác thực đã được gửi đến địa chỉ email:
+                    </div>
+                    <div class="fw-bold text-dark fs-6 mt-1">@Model.Email</div>
+                    <div class="small text-secondary mt-1">Vui lòng kiểm tra Hộp thư đến (Inbox) hoặc mục Thư rác (Spam).</div>
+                </div>
+
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show rounded-3 small mb-3">
+                        <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show rounded-3 small mb-3">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                <form asp-action="VerifyEmail" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Email" />
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-4 text-center">
+                        <label asp-for="OtpCode" class="form-label fw-bold fs-6">Nhập 6 Chữ Số Mã OTP:</label>
+                        <input asp-for="OtpCode" class="form-control form-control-lg text-center font-monospace fs-3 fw-bold tracking-wider border-warning" placeholder="••••••" maxlength="6" autofocus />
+                        <span asp-validation-for="OtpCode" class="text-danger small d-block mt-2"></span>
+                    </div>
+
+                    <div class="d-grid gap-2 mb-3">
+                        <button type="submit" class="btn btn-warning btn-lg fw-bold py-3 shadow-sm text-dark">
+                            <i class="bi bi-check2-circle me-2"></i> KÍCH HOẠT TÀI KHOẢN NGAY
+                        </button>
+                    </div>
+                </form>
+
+                <div class="text-center pt-3 border-top">
+                    <span class="text-secondary small">Không nhận được mã OTP?</span>
+                    <form asp-action="ResendOtp" method="post" class="d-inline ms-1">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="email" value="@Model.Email" />
+                        <button type="submit" class="btn btn-link p-0 text-decoration-none fw-bold small">
+                            Gửi lại mã OTP
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

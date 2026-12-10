@@ -1,0 +1,123 @@
+@{
+    Layout = null;
+    ViewData["Title"] = "Cảnh Báo An Ninh - Fake IP / VPN Bị Chặn";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>403 FORBIDDEN - PHÁT HIỆN FAKE IP / VPN</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f1f5f9;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .security-card {
+            background: #1e293b;
+            border: 1px solid #dc2626;
+            border-radius: 16px;
+            box-shadow: 0 25px 50px -12px rgba(220, 38, 38, 0.25);
+            max-width: 720px;
+            width: 100%;
+            overflow: hidden;
+        }
+        .security-header {
+            background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%);
+            padding: 24px 32px;
+            border-bottom: 2px solid #ef4444;
+        }
+        .security-body {
+            padding: 32px;
+        }
+        .info-box {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 16px 20px;
+            margin: 20px 0;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 0.95rem;
+        }
+        .law-notice {
+            background: rgba(239, 68, 68, 0.1);
+            border-left: 4px solid #ef4444;
+            padding: 16px 20px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 24px;
+            font-size: 0.92rem;
+            color: #fca5a5;
+        }
+    </style>
+</head>
+<body>
+    <div class="security-card">
+        <div class="security-header text-center">
+            <i class="bi bi-shield-slash-fill display-3 text-warning mb-2 d-block"></i>
+            <h3 class="fw-bold text-white mb-1">CẢNH BÁO AN NINH MẠNG PHÁP LÝ</h3>
+            <div class="text-danger-emphasis fw-semibold">PHÁT HIỆN TRUY CẬP TỪ FAKE IP / VPN / PROXY BỊ TỪ CHỐI</div>
+        </div>
+
+        <div class="security-body">
+            <div class="law-notice">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <strong>Quy định Pháp lý & AML (Phòng chống rửa tiền):</strong> Sàn Ký Quỹ Giao Dịch Trung Gian Tài Sản Số hoạt động theo Nghị định 52/2013/NĐ-CP và Luật Giao dịch Điện tử. Nền tảng yêu cầu 100% công dân sử dụng <strong>Địa chỉ IP thực</strong> và định danh CCCD chính chủ. Mọi hành vi dùng Fake IP/VPN/Proxy để ẩn danh nhằm lừa đảo hoặc giao dịch bất hợp pháp đều bị tường lửa ngăn chặn ngay lập tức.
+            </div>
+
+            <div class="info-box">
+                <div class="row mb-2">
+                    <div class="col-sm-4 text-secondary">Địa chỉ IP bị chặn:</div>
+                    <div class="col-sm-8 text-danger fw-bold">@ViewBag.BlockedIp</div>
+                </div>
+                <div class="row mb-2">
+                    <div class="col-sm-4 text-secondary">Lý do phát hiện:</div>
+                    <div class="col-sm-8 text-warning">@ViewBag.Reason</div>
+                </div>
+                <div class="row mb-2">
+                    <div class="col-sm-4 text-secondary">Thời điểm ghi nhận:</div>
+                    <div class="col-sm-8 text-light">@ViewBag.Timestamp (UTC+7)</div>
+                </div>
+                <div class="row">
+                    <div class="col-sm-4 text-secondary">Trạng thái bảo mật:</div>
+                    <div class="col-sm-8 text-danger"><span class="badge bg-danger">403 FORBIDDEN - BLOCKED</span></div>
+                </div>
+            </div>
+
+            <h6 class="fw-bold text-light mb-2"><i class="bi bi-lightbulb-fill text-warning me-2"></i>Hướng xử lý:</h6>
+            <ul class="text-secondary small mb-4">
+                <li>Tắt hoàn toàn các phần mềm Fake IP, VPN (1.1.1.1 WARP, NordVPN, ExpressVPN, Proxifier, v.v.).</li>
+                <li>Tắt các tiện ích mở rộng (Extension) VPN hoặc Proxy trên trình duyệt Chrome/Edge.</li>
+                <li>Kết nối trực tiếp mạng Internet gia đình hoặc 4G/5G để đảm bảo tính pháp lý giao dịch.</li>
+            </ul>
+
+            <div class="d-flex justify-content-between align-items-center pt-3 border-top border-secondary">
+                @if (ViewBag.IsSimulated == true)
+                {
+                    <form asp-action="ToggleFakeIpTest" asp-controller="Security" method="post" class="d-inline">
+                        <input type="hidden" name="enable" value="false" />
+                        <button type="submit" class="btn btn-warning btn-sm fw-bold">
+                            <i class="bi bi-shield-check me-1"></i> Tắt chế độ Giả lập Fake IP (Quay lại Web)
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <a href="/" class="btn btn-outline-light btn-sm">
+                        <i class="bi bi-arrow-clockwise me-1"></i> Đã tắt VPN? Thử tải lại trang
+                    </a>
+                }
+
+                <span class="text-secondary small">Escrow Firewall Protection System &copy; 2026</span>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

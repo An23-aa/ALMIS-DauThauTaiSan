@@ -1,0 +1,104 @@
+@model SanGiaoDichTrungGian.Models.RegisterViewModel
+@{
+    ViewData["Title"] = "Đăng Ký Tài Khoản";
+}
+
+<div class="row justify-content-center py-5">
+    <div class="col-lg-6 col-md-8">
+        <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+            <div class="card-header text-white p-4" style="background: linear-gradient(135deg, #0b111e 0%, #1e293b 100%); border-bottom: 2px solid #eab308;">
+                <div class="d-flex align-items-center">
+                    <div class="bg-warning bg-opacity-20 p-3 rounded-circle me-3 border border-warning">
+                        <i class="bi bi-person-plus-fill text-warning fs-3"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-1 text-white">Đăng Ký Tài Khoản Đấu Giá</h4>
+                        <p class="mb-0 text-white-50 small">Trải nghiệm sàn đấu giá minh bạch, nhận ngay 5 ⭐ Điểm Tín Nhiệm</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-4 p-md-5 bg-white">
+                <form asp-action="Register" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <!-- Họ và tên -->
+                    <div class="mb-3">
+                        <label asp-for="HoVaTen" class="form-label fw-semibold">Họ và tên của bạn <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-person text-secondary"></i></span>
+                            <input asp-for="HoVaTen" class="form-control form-control-lg" placeholder="Ví dụ: Nguyễn Văn An" autofocus />
+                        </div>
+                        <span asp-validation-for="HoVaTen" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Email & Số điện thoại -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label fw-semibold">Địa chỉ Email <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-envelope text-secondary"></i></span>
+                                <input asp-for="Email" class="form-control form-control-lg" placeholder="your.name@gmail.com" />
+                            </div>
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="SoDienThoai" class="form-label fw-semibold">Số điện thoại <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-telephone text-secondary"></i></span>
+                                <input asp-for="SoDienThoai" class="form-control form-control-lg" placeholder="0901234567" />
+                            </div>
+                            <span asp-validation-for="SoDienThoai" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <!-- Mật khẩu & Xác nhận mật khẩu -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label asp-for="Password" class="form-label fw-semibold">Mật khẩu <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-lock text-secondary"></i></span>
+                                <input asp-for="Password" class="form-control form-control-lg" placeholder="Tối thiểu 6 ký tự" />
+                            </div>
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ConfirmPassword" class="form-label fw-semibold">Xác nhận mật khẩu <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-shield-lock text-secondary"></i></span>
+                                <input asp-for="ConfirmPassword" class="form-control form-control-lg" placeholder="Nhập lại mật khẩu" />
+                            </div>
+                            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-light border rounded-3 p-3 mb-4 d-flex align-items-center">
+                        <i class="bi bi-star-fill text-warning fs-4 me-3"></i>
+                        <div class="small text-muted">
+                            <strong class="text-dark">Khởi đầu với 5/7 ⭐ Điểm Tín Nhiệm:</strong> Bạn có thể tham gia đấu giá ngay và tăng điểm lên 7 ⭐ sau khi hoàn tất các phiên nhận hàng COD thành công.
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mb-3">
+                        <button type="submit" class="btn btn-warning btn-lg fw-bold py-3 shadow-sm text-dark">
+                            <i class="bi bi-arrow-right-circle me-2"></i> TẠO TÀI KHOẢN NGAY
+                        </button>
+                    </div>
+
+                    <div class="text-center pt-3 border-top">
+                        <span class="text-secondary small">Đã có tài khoản trên sàn?</span>
+                        <a asp-action="Login" class="fw-bold text-decoration-none ms-1 text-primary">
+                            Đăng nhập tại đây
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

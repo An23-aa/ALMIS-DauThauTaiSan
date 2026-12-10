@@ -1,0 +1,207 @@
+﻿@model IEnumerable<SanGiaoDichTrungGian.Models.PhienDauGia>
+@{
+    ViewData["Title"] = "Hệ Thống Thông Tin Quản Lý Đấu Thầu & Thanh Lý Tài Sản Doanh Nghiệp";
+    int myScore = ViewBag.MyScore ?? 5;
+    bool isAdminOrMod = User.IsInRole("ADMIN") || User.IsInRole("MODERATOR");
+}
+
+<div class="container py-4">
+    <!-- HERO BANNER DOANH NGHIỆP CHUYÊN NGHIỆP -->
+    <div class="card border-0 rounded-4 overflow-hidden mb-5 position-relative" 
+         style="background: linear-gradient(135deg, #090E1A 0%, #131E33 50%, #070B14 100%); border: 1px solid rgba(212, 175, 55, 0.35) !important; box-shadow: 0 15px 40px rgba(0,0,0,0.7), 0 0 25px rgba(212, 175, 55, 0.1);">
+        
+        <div class="card-body p-4 p-md-5">
+            <div class="row align-items-center">
+                <div class="col-lg-8">
+                    <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3" 
+                         style="background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.3);">
+                        <i class="bi bi-building-check text-warning"></i>
+                        <span class="small fw-bold" style="color: #FBF5B7;">HỆ THỐNG THÔNG TIN QUẢN TRỊ TÀI SẢN & ĐẤU THẦU DOANH NGHIỆP</span>
+                    </div>
+
+                    <h1 class="display-5 fw-extrabold mb-3 text-gold" style="font-weight: 800; line-height: 1.25;">
+                        Quản Lý Đấu Thầu & Thanh Lý Tài Sản
+                    </h1>
+                    
+                    <p class="lead mb-4" style="font-size: 1.05rem; color: #CBD5E1;">
+                        Phân hệ số hóa quy trình lập hồ sơ danh mục tài sản, kiểm soát chứng từ xuất xứ nội bộ và tổ chức đấu giá thanh lý minh bạch theo đúng quy chế quản trị tài sản doanh nghiệp. Đánh giá và xếp hạng năng lực đối tác dự thầu theo Điểm Tín Nhiệm <strong class="text-warning">1 - 7 ⭐</strong>.
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-3">
+                        <a asp-action="Create" class="btn gold-shimmer-btn px-4 py-3 rounded-pill fs-6 d-inline-flex align-items-center gap-2">
+                            <i class="bi bi-file-earmark-plus fs-5"></i> Lập Đề Xuất Thanh Lý Tài Sản
+                        </a>
+
+                        @* CHỈ HIỂN THỊ NÚT ADMIN KHI ĐÃ ĐĂNG NHẬP VÀ CÓ QUYỀN ADMIN / MODERATOR *@
+                        @if (isAdminOrMod)
+                        {
+                            <a asp-action="AdminApprovals" class="btn btn-outline-warning rounded-pill px-4 py-3 fw-bold d-inline-flex align-items-center gap-2" 
+                               style="border-color: rgba(212, 175, 55, 0.5); color: #FBF5B7;">
+                                <i class="bi bi-shield-lock-fill fs-5"></i> Hội Đồng Thẩm Duyệt & Phân Quyền
+                            </a>
+                        }
+                    </div>
+                </div>
+
+                <!-- THẺ ĐIỂM TÍN NHIỆM HIỆN ĐẠI -->
+                <div class="col-lg-4 text-center mt-4 mt-lg-0">
+                    <div class="p-4 rounded-4 position-relative overflow-hidden" 
+                         style="background: linear-gradient(145deg, #131E33 0%, #090E18 100%); border: 1.5px solid rgba(212, 175, 55, 0.45); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);">
+                        
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small fw-bold text-uppercase" style="color: #FDE047 !important;"><i class="bi bi-award me-1"></i>HỒ SƠ NĂNG LỰC ĐỐI TÁC</span>
+                            <i class="bi bi-shield-shaded fs-4 text-warning"></i>
+                        </div>
+
+                        <!-- Số điểm óng ánh chuẩn tiếng Việt -->
+                        <div class="display-3 fw-bold my-1 text-gold" style="font-weight: 800; text-shadow: 0 0 20px rgba(212, 175, 55, 0.5);">
+                            @myScore<small class="fs-4 text-warning">/7 ⭐</small>
+                        </div>
+                        
+                        <div class="fw-bold mt-2 text-white">ĐIỂM TÍN NHIỆM DOANH NGHIỆP</div>
+                        
+                        <div class="small mt-2 pt-2 border-top border-secondary border-opacity-50" style="color: #CBD5E1;">
+                            <i class="bi bi-check-circle-fill text-warning me-1"></i>Đủ quyền tham gia đấu thầu các gói tài sản từ @myScore sao trở xuống.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- THANH TÌM KIẾM & BỘ LỌC DANH MỤC -->
+    <form asp-action="Index" method="get" class="row g-3 align-items-center mb-3">
+        <input type="hidden" name="danhMuc" value="@ViewBag.CurrentDanhMuc" />
+        <div class="col-md-6">
+            <div class="input-group input-group-lg shadow-sm">
+                <span class="input-group-text border-0" style="background: #131E33; color: #FBF5B7;"><i class="bi bi-search"></i></span>
+                <input type="text" name="tuKhoa" value="@ViewBag.TuKhoa" class="form-control border-0 text-white"
+                       style="background: #131E33;" placeholder="Tìm kiếm tên tài sản, mã xe, thiết bị thanh lý..." />
+                <button type="submit" class="btn gold-shimmer-btn px-4">Tìm Kiếm</button>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select name="hinhThuc" class="form-select form-select-lg border-0 text-white" style="background: #131E33;" onchange="this.form.submit()">
+                <option value="ALL" selected="@(ViewBag.CurrentHinhThuc == "ALL")">Tất cả phiên đã duyệt</option>
+                <option value="DANG_DIEN_RA" selected="@(ViewBag.CurrentHinhThuc == "DANG_DIEN_RA")">Đang diễn ra (Còn hạn trả giá)</option>
+                <option value="HEN_GIO" selected="@(ViewBag.CurrentHinhThuc == "HEN_GIO")">Đấu giá hẹn giờ công khai</option>
+                <option value="TRUC_TIEP" selected="@(ViewBag.CurrentHinhThuc == "TRUC_TIEP")">Đấu giá trực tiếp (Live)</option>
+            </select>
+        </div>
+        <div class="col-md-3 text-md-end small fw-semibold" style="color: #CBD5E1;">
+            <i class="bi bi-check2-circle text-warning me-1"></i>Đang hiển thị <strong class="text-white">@Model.Count()</strong> hồ sơ đã duyệt
+        </div>
+    </form>
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div class="btn-group flex-wrap rounded-pill p-1 shadow-sm" style="background: rgba(19, 30, 51, 0.9); border: 1px solid rgba(212, 175, 55, 0.25);" role="group">
+            <a asp-action="Index" asp-route-danhMuc="ALL" asp-route-tuKhoa="@ViewBag.TuKhoa" asp-route-hinhThuc="@ViewBag.CurrentHinhThuc"
+               class="btn rounded-pill px-4 fw-bold @(ViewBag.CurrentDanhMuc == "ALL" ? "gold-shimmer-btn" : "btn-link text-white text-decoration-none")">
+               Tất Cả
+            </a>
+            <a asp-action="Index" asp-route-danhMuc="XE_CO" asp-route-tuKhoa="@ViewBag.TuKhoa" asp-route-hinhThuc="@ViewBag.CurrentHinhThuc"
+               class="btn rounded-pill px-4 fw-bold @(ViewBag.CurrentDanhMuc == "XE_CO" ? "gold-shimmer-btn" : "btn-link text-white text-decoration-none")">
+               🚗 Xe Công Vụ & Vận Tải
+            </a>
+            <a asp-action="Index" asp-route-danhMuc="CONG_NGHE" asp-route-tuKhoa="@ViewBag.TuKhoa" asp-route-hinhThuc="@ViewBag.CurrentHinhThuc"
+               class="btn rounded-pill px-4 fw-bold @(ViewBag.CurrentDanhMuc == "CONG_NGHE" ? "gold-shimmer-btn" : "btn-link text-white text-decoration-none")">
+               💻 Thiết Bị CNTT & Văn Phòng
+            </a>
+            <a asp-action="Index" asp-route-danhMuc="KHAC" asp-route-tuKhoa="@ViewBag.TuKhoa" asp-route-hinhThuc="@ViewBag.CurrentHinhThuc"
+               class="btn rounded-pill px-4 fw-bold @(ViewBag.CurrentDanhMuc == "KHAC" || ViewBag.CurrentDanhMuc == "DO_SUU_TAM_LUU_NIEM" ? "gold-shimmer-btn" : "btn-link text-white text-decoration-none")">
+               ⚙️ Máy Móc & Tài Sản Khác
+            </a>
+        </div>
+    </div>
+
+    <!-- DANH SÁCH THẺ SẢN PHẨM -->
+    @if (!Model.Any())
+    {
+        <div class="card card-luxury text-center py-5 rounded-4">
+            <i class="bi bi-inbox fs-1 text-warning mb-2" style="opacity: 0.5;"></i>
+            <h4 class="text-gold mt-2 fw-bold">Chưa Có Phiên Nào Phù Hợp</h4>
+            <p class="text-muted">Các hồ sơ đang được hội đồng Admin thẩm duyệt. Hãy là người đầu tiên tạo phiên mới!</p>
+            <div class="mt-2">
+                <a asp-action="Create" class="btn gold-shimmer-btn px-4 py-2 rounded-pill">Đăng Phiên Ngay</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var item in Model)
+            {
+                bool duDieuKien = (myScore >= item.DiemTinNhiemYeuCau);
+                <div class="col-md-6 col-lg-4">
+                    <div class="card card-luxury h-100 overflow-hidden position-relative">
+                        
+                        <!-- Badge yêu cầu điểm tín nhiệm -->
+                        <div class="position-absolute top-0 start-0 m-3 z-2">
+                            <span class="badge @(item.DiemTinNhiemYeuCau >= 6 ? "badge-gold" : "badge-gold-outline") px-3 py-2 rounded-pill">
+                                <i class="bi bi-award-fill text-warning me-1"></i> Yêu cầu: @item.DiemTinNhiemYeuCau/7 ⭐
+                            </span>
+                        </div>
+
+                        <!-- Badge đã kiểm định nguồn gốc -->
+                        <div class="position-absolute top-0 end-0 m-3 z-2">
+                            <span class="badge px-3 py-2 rounded-pill" style="background: rgba(16, 185, 129, 0.9); color: white; font-weight: 700;">
+                                <i class="bi bi-shield-check me-1"></i> Đã Kiểm Định
+                            </span>
+                        </div>
+
+                        <!-- Hình ảnh sản phẩm -->
+                        <div style="height: 230px; overflow: hidden; background: #070B14; position: relative;">
+                            <img src="@(string.IsNullOrEmpty(item.HinhAnhDaiDien) ? "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=600" : item.HinhAnhDaiDien)" 
+                                 class="card-img-top w-100 h-100 object-fit-cover" 
+                                 style="transition: transform 0.4s ease;"
+                                 onmouseover="this.style.transform='scale(1.05)'"
+                                 onmouseout="this.style.transform='scale(1)'"
+                                 alt="@item.TieuDe" />
+                            <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 60px; background: linear-gradient(to top, #131E33, transparent);"></div>
+                        </div>
+
+                        <div class="card-body p-4 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-center small mb-2">
+                                <span class="fw-semibold" style="color: #E2E8F0;"><i class="bi bi-tag-fill text-warning me-1"></i>@item.DanhMuc</span>
+                                <span class="badge bg-dark text-success border border-success border-opacity-50 px-2 py-1 fw-bold"><i class="bi bi-patch-check-fill me-1"></i>ĐÃ THẨM DUYỆT HỒ SƠ</span>
+                            </div>
+
+                            <h5 class="fw-bold mb-3 text-white text-truncate-2" style="min-height: 48px; line-height: 1.4;">
+                                @item.TieuDe
+                            </h5>
+
+                            <!-- Khung giá mạ vàng sang trọng -->
+                            <div class="p-3 rounded-3 mb-3" style="background: rgba(7, 11, 20, 0.75); border: 1px solid rgba(212, 175, 55, 0.35);">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="small text-uppercase fw-bold" style="color: #CBD5E1;">Giá Đang Trả Cao Nhất:</span>
+                                    <span class="fs-5 fw-bold text-gold">
+                                        @item.GiaHienTai.ToString("N0") <small class="fs-6 text-gold-pure">VNĐ</small>
+                                    </span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center small pt-2 border-top border-secondary border-opacity-25" style="color: #CBD5E1;">
+                                    <span>Lượt trả giá: <strong class="text-white">@item.TongLuotDau</strong></span>
+                                    <span>Bước giá: <strong class="text-warning fw-bold">+@item.BuocGiaToiThieu.ToString("N0") đ</strong></span>
+                                </div>
+                            </div>
+
+                            <div class="mt-auto">
+                                @if (duDieuKien)
+                                {
+                                    <a asp-action="Room" asp-route-id="@item.MaPhien" class="btn gold-shimmer-btn w-100 rounded-pill py-2 text-uppercase fs-6">
+                                        <i class="bi bi-door-open-fill me-1"></i> Vào Phiên Đấu Giá
+                                    </a>
+                                }
+                                else
+                                {
+                                    <a asp-action="Room" asp-route-id="@item.MaPhien" class="btn btn-outline-secondary w-100 rounded-pill py-2" style="border-color: rgba(255,255,255,0.2); color: #94A3B8;">
+                                        <i class="bi bi-eye me-1"></i> Xem Chế Độ Khách (Thiếu Điểm)
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

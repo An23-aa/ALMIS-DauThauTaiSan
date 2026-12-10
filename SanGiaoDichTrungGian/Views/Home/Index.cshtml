@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = "Sảnh Đấu Giá BID-GUARD";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container py-5 text-center">
+    <div class="spinner-border text-warning mb-3" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+    <h4 class="text-white fw-bold">Đang kết nối vào Sảnh Đấu Giá Trực Tuyến BID-GUARD...</h4>
+    <p class="text-white-50">Hệ thống bảo đảm minh bạch với thang Điểm Tín Nhiệm và Kiểm định người thật.</p>
+    <a asp-controller="Auction" asp-action="Index" class="btn btn-warning px-4 py-2 rounded-pill fw-bold text-dark mt-2">
+        Bấm vào đây nếu không tự động chuyển hướng
+    </a>
+</div>
+
+<script>
+    window.location.replace('/Auction/Index');
+</script>

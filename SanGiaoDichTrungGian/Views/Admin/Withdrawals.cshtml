@@ -1,0 +1,352 @@
+@model IEnumerable<SanGiaoDichTrungGian.Models.YeuCauRutTien>
+@{
+    ViewData["Title"] = "Quản Lý Lệnh Rút Tiền & Giải Ngân 1 Chạm";
+    string currentStatus = ViewBag.CurrentStatus ?? "CHO_DUYET";
+    int pendingCount = ViewBag.PendingCount ?? 0;
+    int completedCount = ViewBag.CompletedCount ?? 0;
+    int rejectedCount = ViewBag.RejectedCount ?? 0;
+}
+
+<div class="container py-4">
+    <!-- TIÊU ĐỀ & NÚT ĐIỀU HƯỚNG -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-danger text-white px-2 py-1 fs-6 rounded-3">
+                    <i class="bi bi-wallet2 me-1"></i> ADMIN PAYOUT
+                </span>
+                <h3 class="fw-bold mb-0">Quản Lý Lệnh Rút Tiền & Giải Ngân 1 Chạm</h3>
+            </div>
+            <p class="text-secondary small mb-0 mt-1">
+                Quét mã VietQR / MoMo bằng App Ngân hàng trên điện thoại để giải ngân tức thì, bảo mật tuyệt đối cho tài khoản sàn.
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="ProfileRequests" class="btn btn-outline-secondary rounded-pill btn-sm px-3">
+                <i class="bi bi-person-badge me-1"></i> Duyệt Đổi Thông Tin KYC
+            </a>
+            <a asp-controller="Wallet" asp-action="Index" class="btn btn-outline-primary rounded-pill btn-sm px-3">
+                <i class="bi bi-wallet-fill me-1"></i> Trang Ví Tiền
+            </a>
+        </div>
+    </div>
+
+    <!-- THÔNG BÁO FLASH -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-4 shadow-sm border-0 mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2 fs-5 align-middle"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 shadow-sm border-0 mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2 fs-5 align-middle"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- STATS CARDS -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 rounded-4 shadow-sm bg-warning bg-opacity-10 border-start border-warning border-4 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-secondary small fw-semibold">ĐANG CHỜ GIẢI NGÂN</div>
+                        <div class="fs-3 fw-bold text-warning">@pendingCount</div>
+                    </div>
+                    <div class="rounded-circle bg-warning bg-opacity-25 p-3 text-warning">
+                        <i class="bi bi-hourglass-split fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 rounded-4 shadow-sm bg-success bg-opacity-10 border-start border-success border-4 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-secondary small fw-semibold">ĐÃ GIẢI NGÂN THÀNH CÔNG</div>
+                        <div class="fs-3 fw-bold text-success">@completedCount</div>
+                    </div>
+                    <div class="rounded-circle bg-success bg-opacity-25 p-3 text-success">
+                        <i class="bi bi-check-circle-fill fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 rounded-4 shadow-sm bg-danger bg-opacity-10 border-start border-danger border-4 p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-secondary small fw-semibold">TỪ CHỐI / HOÀN TIỀN</div>
+                        <div class="fs-3 fw-bold text-danger">@rejectedCount</div>
+                    </div>
+                    <div class="rounded-circle bg-danger bg-opacity-25 p-3 text-danger">
+                        <i class="bi bi-x-circle-fill fs-4"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABS BỘ LỌC -->
+    <div class="card border-0 rounded-4 shadow-sm overflow-hidden mb-4">
+        <div class="card-header bg-white border-bottom p-3">
+            <ul class="nav nav-pills gap-2">
+                <li class="nav-item">
+                    <a class="nav-link rounded-pill fw-semibold @(currentStatus == "CHO_DUYET" ? "active bg-warning text-dark" : "text-secondary")"
+                       asp-action="Withdrawals" asp-route-status="CHO_DUYET">
+                        <i class="bi bi-clock-history me-1"></i> Chờ Giải Ngân (@pendingCount)
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link rounded-pill fw-semibold @(currentStatus == "DA_GIAI_NGAN" ? "active bg-success text-white" : "text-secondary")"
+                       asp-action="Withdrawals" asp-route-status="DA_GIAI_NGAN">
+                        <i class="bi bi-check-all me-1"></i> Đã Giải Ngân (@completedCount)
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link rounded-pill fw-semibold @(currentStatus == "TU_CHOI" ? "active bg-danger text-white" : "text-secondary")"
+                       asp-action="Withdrawals" asp-route-status="TU_CHOI">
+                        <i class="bi bi-x-circle me-1"></i> Từ Chối (@rejectedCount)
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link rounded-pill fw-semibold @(currentStatus == "ALL" ? "active bg-dark text-white" : "text-secondary")"
+                       asp-action="Withdrawals" asp-route-status="ALL">
+                        Tất Cả
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="card-body p-0">
+            @if (!Model.Any())
+            {
+                <div class="text-center py-5">
+                    <div class="display-6 text-muted mb-2"><i class="bi bi-inbox"></i></div>
+                    <div class="fw-semibold text-secondary">Không có lệnh rút tiền nào trong danh mục này.</div>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-secondary small text-uppercase">
+                            <tr>
+                                <th class="ps-4">Mã Lệnh</th>
+                                <th>Người Rút</th>
+                                <th>Số Tiền</th>
+                                <th>Phương Thức & Thụ Hưởng</th>
+                                <th>Thời Gian</th>
+                                <th>Trạng Thái</th>
+                                <th class="text-end pe-4">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td class="ps-4">
+                                        <span class="badge bg-light text-dark border font-monospace fs-6">#RUT-@item.MaYeuCau</span>
+                                        <div class="text-muted small font-monospace mt-1">@item.NoiDungChuyenKhoan</div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-bold text-dark">@(item.NguoiDung?.HoVaTen ?? "Người dùng #" + item.MaNguoiDung)</div>
+                                        <div class="text-secondary small">@(item.NguoiDung?.Email) &bull; @(item.NguoiDung?.SoDienThoai)</div>
+                                    </td>
+                                    <td>
+                                        <span class="fs-5 fw-bold text-danger font-monospace">-@item.SoTien.ToString("N0") VNĐ</span>
+                                    </td>
+                                    <td>
+                                        @if (item.PhuongThuc == "MOMO")
+                                        {
+                                            <div>
+                                                <span class="badge text-white px-2 py-1 rounded-3 mb-1" style="background-color: #d82d8b;">
+                                                    <i class="bi bi-wallet-fill me-1"></i> VÍ MOMO
+                                                </span>
+                                            </div>
+                                            <div class="small">SĐT: <strong class="font-monospace text-danger fs-6">@item.SoDienThoaiMoMo</strong></div>
+                                            <div class="text-secondary small">Chủ ví: <strong class="text-dark">@item.TenChuMoMo</strong></div>
+                                        }
+                                        else
+                                        {
+                                            <div>
+                                                <span class="badge bg-primary text-white px-2 py-1 rounded-3 mb-1">
+                                                    <i class="bi bi-bank me-1"></i> @item.TenNganHang
+                                                </span>
+                                            </div>
+                                            <div class="small">STK: <strong class="font-monospace text-primary fs-6">@item.SoTaiKhoanNganHang</strong></div>
+                                            <div class="text-secondary small">Chủ TK: <strong class="text-dark">@item.TenChuTaiKhoan</strong></div>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="small">@item.ThoiDiemTao.AddHours(7).ToString("dd/MM/yyyy HH:mm")</div>
+                                        <div class="text-muted small" style="font-size: 0.75rem;">@item.ThoiDiemTao.AddHours(7).ToString("ss") giây trước</div>
+                                    </td>
+                                    <td>
+                                        @if (item.TrangThai == "CHO_DUYET")
+                                        {
+                                            <span class="badge bg-warning text-dark px-3 py-2 rounded-pill">
+                                                <i class="bi bi-hourglass-split me-1"></i> Chờ Quét Mã Giải Ngân
+                                            </span>
+                                        }
+                                        else if (item.TrangThai == "DA_GIAI_NGAN")
+                                        {
+                                            <span class="badge bg-success text-white px-3 py-2 rounded-pill">
+                                                <i class="bi bi-check2-circle me-1"></i> Đã Giải Ngân Xong
+                                            </span>
+                                            @if (item.ThoiDiemDuyet.HasValue)
+                                            {
+                                                <div class="text-muted small mt-1" style="font-size: 0.75rem;">
+                                                    Duyệt: @item.ThoiDiemDuyet.Value.AddHours(7).ToString("dd/MM HH:mm")
+                                                </div>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger text-white px-3 py-2 rounded-pill">
+                                                <i class="bi bi-x-circle me-1"></i> Đã Từ Chối
+                                            </span>
+                                            @if (!string.IsNullOrEmpty(item.GhiChuAdmin))
+                                            {
+                                                <div class="text-danger small mt-1 text-truncate" style="max-width: 150px;" title="@item.GhiChuAdmin">
+                                                    @item.GhiChuAdmin
+                                                </div>
+                                            }
+                                        }
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        @if (item.TrangThai == "CHO_DUYET")
+                                        {
+                                            <div class="d-flex justify-content-end gap-2">
+                                                <!-- NÚT 1: BẬT MODAL QUÉT MÃ QR GIẢI NGÂN 1 CHẠM -->
+                                                <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold shadow-sm"
+                                                        data-bs-toggle="modal" data-bs-target="#qrModal-@item.MaYeuCau">
+                                                    <i class="bi bi-qr-code-scan me-1"></i> Quét Mã Giải Ngân
+                                                </button>
+
+                                                <!-- NÚT 2: TỪ CHỐI & HOÀN TIỀN -->
+                                                <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-2"
+                                                        data-bs-toggle="modal" data-bs-target="#rejectModal-@item.MaYeuCau" title="Từ chối lệnh rút">
+                                                    <i class="bi bi-x-lg"></i>
+                                                </button>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3"
+                                                    data-bs-toggle="modal" data-bs-target="#qrModal-@item.MaYeuCau">
+                                                <i class="bi bi-eye me-1"></i> Xem Chi Tiết
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+
+                                <!-- MODAL QUÉT MÃ QR GIẢI NGÂN CHI TIẾT -->
+                                <div class="modal fade" id="qrModal-@item.MaYeuCau" tabindex="-1">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content border-0 rounded-4 shadow overflow-hidden">
+                                            <div class="modal-header text-white" style="background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 100%);">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="badge bg-warning text-dark fw-bold px-2 py-1 rounded-3">1-Touch Payout</span>
+                                                    <h5 class="modal-title fw-bold mb-0">Quét Mã QR Chuyển Tiền Thật</h5>
+                                                </div>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body p-4 text-center">
+                                                <!-- MÃ QR ĐỘNG -->
+                                                <div class="bg-light p-3 rounded-4 d-inline-block border shadow-sm mb-3">
+                                                    <img src="@item.QrUrl" alt="Mã QR Giải Ngân" class="img-fluid rounded-3" style="max-height: 280px;" />
+                                                </div>
+
+                                                <div class="alert alert-light border small text-start p-3 mb-3">
+                                                    <div class="d-flex justify-content-between mb-1">
+                                                        <span class="text-secondary">Phương thức:</span>
+                                                        <strong>@(item.PhuongThuc == "MOMO" ? "Ví MoMo" : item.TenNganHang)</strong>
+                                                    </div>
+                                                    <div class="d-flex justify-content-between mb-1">
+                                                        <span class="text-secondary">Thụ hưởng:</span>
+                                                        <strong class="text-uppercase text-dark">@(item.PhuongThuc == "MOMO" ? item.TenChuMoMo : item.TenChuTaiKhoan)</strong>
+                                                    </div>
+                                                    <div class="d-flex justify-content-between mb-1">
+                                                        <span class="text-secondary">Số tài khoản / SĐT:</span>
+                                                        <strong class="font-monospace text-primary fs-6">@(item.PhuongThuc == "MOMO" ? item.SoDienThoaiMoMo : item.SoTaiKhoanNganHang)</strong>
+                                                    </div>
+                                                    <div class="d-flex justify-content-between mb-1">
+                                                        <span class="text-secondary">Số tiền chuyển:</span>
+                                                        <strong class="font-monospace text-danger fs-5">@item.SoTien.ToString("N0") VNĐ</strong>
+                                                    </div>
+                                                    <div class="d-flex justify-content-between">
+                                                        <span class="text-secondary">Nội dung chuyển:</span>
+                                                        <strong class="font-monospace text-dark">@item.NoiDungChuyenKhoan</strong>
+                                                    </div>
+                                                </div>
+
+                                                <div class="p-2 bg-success bg-opacity-10 rounded-3 text-success small mb-3">
+                                                    <i class="bi bi-phone-fill me-1"></i>
+                                                    Mở App Ngân hàng (MBBank/VCB) hoặc MoMo trên điện thoại $\rightarrow$ Quét mã QR trên là App tự điền tiền và STK $\rightarrow$ Xác nhận chuyển!
+                                                </div>
+
+                                                @if (item.TrangThai == "CHO_DUYET")
+                                                {
+                                                    <form asp-action="ApproveWithdrawal" method="post">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="requestId" value="@item.MaYeuCau" />
+                                                        <input type="hidden" name="ghiChu" value="Admin đã quét mã QR chuyển tiền thật thành công" />
+                                                        <button type="submit" class="btn btn-success btn-lg w-100 fw-bold rounded-pill shadow-sm py-3">
+                                                            <i class="bi bi-check2-circle me-1 fs-5"></i> Tôi Đã Chuyển Tiền Thật Xong (Xác Nhận)
+                                                        </button>
+                                                    </form>
+                                                }
+                                                else
+                                                {
+                                                    <div class="badge bg-success p-2 fs-6 rounded-pill w-100">
+                                                        Lệnh này đã hoàn tất giải ngân
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- MODAL TỪ CHỐI LỆNH RÚT TIỀN -->
+                                @if (item.TrangThai == "CHO_DUYET")
+                                {
+                                    <div class="modal fade" id="rejectModal-@item.MaYeuCau" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content border-0 rounded-4 shadow">
+                                                <div class="modal-header bg-danger text-white">
+                                                    <h5 class="modal-title fw-bold">Từ Chối Lệnh Rút #RUT-@item.MaYeuCau</h5>
+                                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <form asp-action="RejectWithdrawal" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="requestId" value="@item.MaYeuCau" />
+                                                    <div class="modal-body p-4">
+                                                        <p class="small text-secondary mb-3">
+                                                            Hệ thống sẽ <strong>hoàn trả @item.SoTien.ToString("N0") VNĐ</strong> lại vào số dư khả dụng của người dùng <strong>@(item.NguoiDung?.HoVaTen)</strong>.
+                                                        </p>
+                                                        <div class="mb-3">
+                                                            <label class="form-label small fw-semibold">Lý do từ chối giải ngân:</label>
+                                                            <input type="text" name="lyDoTuChoi" class="form-control" placeholder="Ví dụ: STK ngân hàng không khớp hoặc tài khoản MoMo bị khóa..." required />
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Hủy</button>
+                                                        <button type="submit" class="btn btn-danger rounded-pill fw-bold px-4">Xác Nhận Từ Chối & Hoàn Tiền</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

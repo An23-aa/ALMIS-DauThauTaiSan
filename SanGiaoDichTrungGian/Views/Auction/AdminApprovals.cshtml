@@ -1,0 +1,411 @@
+﻿@model SanGiaoDichTrungGian.Models.AdminApprovalsViewModel
+@{
+    ViewData["Title"] = "Hội Đồng Thẩm Duyệt Hồ Sơ Tài Sản & Phân Quyền - Doanh Nghiệp";
+    string currentTab = Context.Request.Query["tab"].ToString();
+    if (string.IsNullOrEmpty(currentTab)) currentTab = "auctions";
+}
+
+<div class="container py-4">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h2 class="fw-bold text-navy mb-1"><i class="bi bi-shield-check text-primary"></i> Hội Đồng Thẩm Duyệt Hồ Sơ & Phân Quyền</h2>
+            <p class="text-muted mb-0">Rà soát chứng từ xuất xứ tài sản, xác nhận biên bản bàn giao và phân quyền người dùng trong hệ thống thông tin.</p>
+        </div>
+        <div>
+            <span class="badge bg-primary px-3 py-2 rounded-pill"><i class="bi bi-person-badge-fill"></i> @User.Identity?.Name (@(User.IsInRole("ADMIN") ? "BAN GIÁM ĐỐC / ADMIN" : "HỘI ĐỒNG THẨM ĐỊNH"))</span>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- TAB NAVIGATION -->
+    <ul class="nav nav-pills mb-4" id="adminTab" role="tablist">
+        <li class="nav-item">
+            <button class="nav-link @(currentTab == "auctions" ? "active" : "") rounded-pill px-4 fw-bold" id="auctions-tab" data-bs-toggle="pill" data-bs-target="#auctions-pane">
+                <i class="bi bi-file-earmark-check me-1"></i> Hồ Sơ Tài Sản Chờ Thẩm Duyệt (@Model.DanhSachPhienChoDuyet.Count)
+            </button>
+        </li>
+        <li class="nav-item ms-2">
+            <button class="nav-link @(currentTab == "deliveries" ? "active" : "") rounded-pill px-4 fw-bold" id="deliveries-tab" data-bs-toggle="pill" data-bs-target="#deliveries-pane">
+                <i class="bi bi-clipboard2-check me-1"></i> Biên Bản Bàn Giao & Điểm Tín Nhiệm (@Model.DanhSachGiaoNhanChoDuyet.Count)
+            </button>
+        </li>
+        <li class="nav-item ms-2">
+            <button class="nav-link @(currentTab == "roles" ? "active" : "") rounded-pill px-4 fw-bold" id="roles-tab" data-bs-toggle="pill" data-bs-target="#roles-pane">
+                <i class="bi bi-people-fill me-1"></i> Phân Quyền Vai Trò Nghiệp Vụ (@Model.DanhSachThanhVien.Count)
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="adminTabContent">
+        <!-- PANE 1: DUYỆT PHIÊN ĐẤU GIÁ MỚI -->
+        <div class="tab-pane fade @(currentTab == "auctions" ? "show active" : "")" id="auctions-pane">
+            @if (!Model.DanhSachPhienChoDuyet.Any())
+            {
+                <div class="text-center py-5 bg-light rounded-4">
+                    <i class="bi bi-check2-all fs-1 text-success"></i>
+                    <h5 class="fw-bold mt-2">Hiện không có phiên nào đang chờ duyệt!</h5>
+                    <p class="text-muted">Tất cả các sản phẩm đăng tải đã được xử lý hoàn tất.</p>
+                </div>
+            }
+            else
+            {
+                <div class="row g-4">
+                    @foreach (var item in Model.DanhSachPhienChoDuyet)
+                    {
+                        <div class="col-lg-6">
+                            <div class="card h-100 shadow-sm border-0 rounded-4 overflow-hidden">
+                                <div class="card-header bg-navy text-white d-flex justify-content-between align-items-center py-3">
+                                    <span class="fw-bold">Hồ sơ #@item.MaPhien - @item.DanhMuc</span>
+                                    <span class="badge @(item.LoaiHangHoa == "GIA_TRI_CAO" ? "bg-danger" : "bg-info")">
+                                        @(item.LoaiHangHoa == "GIA_TRI_CAO" ? "Tài Sản Giá Trị Lớn (Cần Chứng Từ)" : "Thiết Bị Văn Phòng / Khác")
+                                    </span>
+                                </div>
+                                <div class="card-body">
+                                    <h5 class="fw-bold text-navy">@item.TieuDe</h5>
+                                    <p class="small text-muted mb-2">Cán bộ đề xuất: <strong>@item.NguoiBan?.HoVaTen</strong> (Định danh: @item.NguoiBan?.Email)</p>
+                                    <p class="small text-muted mb-3">Giá khởi điểm: <strong class="text-danger">@item.GiaKhoiDiem.ToString("N0") VNĐ</strong> | Yêu cầu tín nhiệm: <strong class="text-primary">@item.DiemTinNhiemYeuCau/7 ⭐</strong></p>
+
+                                    <!-- Danh sách hình ảnh sản phẩm đã tải lên -->
+                                    @if (item.DanhSachHinhAnhList.Count > 0)
+                                    {
+                                        <div class="mb-3">
+                                            <div class="fw-bold small text-navy mb-2"><i class="bi bi-images text-warning me-1"></i> Ảnh sản phẩm thẩm duyệt (@item.DanhSachHinhAnhList.Count ảnh):</div>
+                                            <div class="d-flex gap-2 overflow-auto py-1">
+                                                @foreach (var imgUrl in item.DanhSachHinhAnhList)
+                                                {
+                                                    <a href="@imgUrl" target="_blank" title="Bấm để xem ảnh phóng to">
+                                                        <img src="@imgUrl" class="rounded-3 border border-2 border-primary border-opacity-25" 
+                                                             style="width: 70px; height: 55px; object-fit: cover; transition: transform 0.2s;" 
+                                                             onmouseover="this.style.transform='scale(1.08)'"
+                                                             onmouseout="this.style.transform='scale(1)'" />
+                                                    </a>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+
+                                    <!-- Giấy tờ kiểm định & Video thẩm duyệt -->
+                                    <div class="p-3 bg-light rounded-3 mb-3 border">
+                                        <div class="fw-bold small text-navy mb-2"><i class="bi bi-file-earmark-check-fill text-success me-1"></i> Hồ sơ giấy tờ kiểm định nguồn gốc:</div>
+                                        @if (item.AnhGiayToKiemDinhList.Count > 0)
+                                        {
+                                            <div class="d-flex flex-column gap-2 mb-2">
+                                                @for (int docIdx = 0; docIdx < item.AnhGiayToKiemDinhList.Count; docIdx++)
+                                                {
+                                                    var docUrl = item.AnhGiayToKiemDinhList[docIdx];
+                                                    var docFileName = System.IO.Path.GetFileName(docUrl);
+                                                    <div class="d-flex align-items-center justify-content-between p-2 bg-white rounded border">
+                                                        <div class="d-flex align-items-center gap-2 text-truncate me-2">
+                                                            <i class="bi bi-file-earmark-pdf-fill text-danger fs-5"></i>
+                                                            <span class="small fw-semibold text-truncate" title="@docFileName">Tài liệu @(docIdx + 1): @docFileName</span>
+                                                        </div>
+                                                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                                            <a href="@docUrl" target="_blank" class="btn btn-sm btn-outline-primary py-1 px-2">
+                                                                <i class="bi bi-eye me-1"></i> Mở xem
+                                                            </a>
+                                                            <a href="@docUrl" download class="btn btn-sm btn-outline-success py-1 px-2">
+                                                                <i class="bi bi-download me-1"></i> Tải về
+                                                            </a>
+                                                        </div>
+                                                    </div>
+                                                }
+                                            </div>
+                                            <span class="badge bg-success bg-opacity-25 text-success border border-success"><i class="bi bi-check-circle me-1"></i> Đã nộp @item.AnhGiayToKiemDinhList.Count tài liệu chứng minh</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-warning"><i class="bi bi-exclamation-circle me-1"></i> Không có giấy tờ (Chỉ áp dụng danh mục không yêu cầu xuất xứ)</span>
+                                        }
+
+                                        @if (item.DanhSachVideoList.Count > 0)
+                                        {
+                                            <div class="mt-3 pt-2 border-top">
+                                                <div class="fw-bold small text-navy mb-2"><i class="bi bi-camera-video-fill text-danger me-1"></i> Video cận cảnh thẩm định (@item.DanhSachVideoList.Count video):</div>
+                                                <div class="d-flex flex-column gap-2">
+                                                    @for (int vidIdx = 0; vidIdx < item.DanhSachVideoList.Count; vidIdx++)
+                                                    {
+                                                        var vidUrl = item.DanhSachVideoList[vidIdx];
+                                                        var vidFileName = System.IO.Path.GetFileName(vidUrl);
+                                                        <div class="d-flex align-items-center justify-content-between p-2 bg-white rounded border">
+                                                            <div class="d-flex align-items-center gap-2 text-truncate me-2">
+                                                                <i class="bi bi-play-circle-fill text-danger fs-5"></i>
+                                                                <span class="small fw-semibold text-truncate" title="@vidFileName">Video @(vidIdx + 1): @vidFileName</span>
+                                                            </div>
+                                                            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                                                                <a href="@vidUrl" target="_blank" class="btn btn-sm btn-outline-danger py-1 px-2">
+                                                                    <i class="bi bi-play me-1"></i> Xem video
+                                                                </a>
+                                                                <a href="@vidUrl" download class="btn btn-sm btn-outline-secondary py-1 px-2">
+                                                                    <i class="bi bi-download me-1"></i> Tải về
+                                                                </a>
+                                                            </div>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+
+                                    <div class="d-flex justify-content-between align-items-center small text-muted mb-3">
+                                        <span>Trạng thái hồ sơ: <strong class="text-warning">CHỜ HỘI ĐỒNG PHÊ DUYỆT</strong></span>
+                                        <span>Mã tài sản: <code>TS-@item.MaPhien</code></span>
+                                    </div>
+
+                                    <div class="row g-2 mt-3 pt-3 border-top">
+                                        <div class="col-md-5">
+                                            <form asp-action="AdminApproveAuction" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="maPhien" value="@item.MaPhien" />
+                                                <input type="hidden" name="approveType" value="PHE_DUYET" />
+                                                <button type="submit" class="btn btn-success w-100 rounded-pill fw-bold shadow-sm">
+                                                    <i class="bi bi-check-circle-fill me-1"></i> Phê Duyệt Mở Đấu Giá
+                                                </button>
+                                            </form>
+                                        </div>
+                                        <div class="col-md-7">
+                                            <form asp-action="AdminApproveAuction" method="post" class="d-flex gap-1">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="maPhien" value="@item.MaPhien" />
+                                                <input type="hidden" name="approveType" value="TU_CHOI" />
+                                                <input type="text" name="ghiChu" class="form-control form-control-sm rounded-pill" placeholder="Lý do từ chối (nếu có)..." />
+                                                <button type="submit" class="btn btn-outline-danger rounded-pill fw-bold text-nowrap px-3">
+                                                    <i class="bi bi-x-circle me-1"></i> Từ Chối
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- PANE 2: DUYỆT BIÊN BẢN BÀN GIAO (TĂNG / HẠ ĐIỂM TÍN NHIỆM) -->
+        <div class="tab-pane fade @(currentTab == "deliveries" ? "show active" : "")" id="deliveries-pane">
+            @if (!Model.DanhSachGiaoNhanChoDuyet.Any())
+            {
+                <div class="text-center py-5 bg-light rounded-4">
+                    <i class="bi bi-check-circle-fill fs-1 text-success"></i>
+                    <h5 class="fw-bold mt-2">Không có biên bản bàn giao nào cần đối soát!</h5>
+                    <p class="text-muted">Toàn bộ biên bản bàn giao nghiệm thu tài sản đã được Hội đồng xử lý đầy đủ.</p>
+                </div>
+            }
+            else
+            {
+                <div class="row g-4">
+                    @foreach (var item in Model.DanhSachGiaoNhanChoDuyet)
+                    {
+                        <div class="col-lg-6">
+                            <div class="card h-100 shadow-sm border-0 rounded-4">
+                                <div class="card-header bg-navy text-white d-flex justify-content-between align-items-center py-3">
+                                    <span class="fw-bold">Biên Bản Bàn Giao Phiên #@item.MaPhien</span>
+                                    <span class="badge bg-warning text-dark">Chờ Hội Đồng Duyệt Tín Nhiệm</span>
+                                </div>
+                                <div class="card-body">
+                                    <h6 class="fw-bold text-navy">@item.PhienDauGia?.TieuDe</h6>
+                                    <p class="small text-muted mb-2">Cán bộ đề xuất: <strong>@item.PhienDauGia?.NguoiBan?.HoVaTen</strong> | Đối tác nhận: <strong>@item.PhienDauGia?.NguoiThangCuoc?.HoVaTen</strong></p>
+                                    <p class="small text-muted mb-3">Số hợp đồng / Biên bản: <span class="badge bg-primary">@item.MaVanDon (@item.DonViVanChuyen)</span></p>
+
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-6">
+                                            <a href="@item.AnhPhieuGuiHang" target="_blank" class="btn btn-sm btn-outline-secondary w-100">
+                                                <i class="bi bi-file-earmark-text"></i> Xem Biên Bản Ký Nhận
+                                            </a>
+                                        </div>
+                                        <div class="col-6">
+                                            @if (!string.IsNullOrEmpty(item.AnhNhanHang))
+                                            {
+                                                <a href="@item.AnhNhanHang" target="_blank" class="btn btn-sm btn-outline-secondary w-100">
+                                                    <i class="bi bi-image"></i> Xem Ảnh Hiện Trạng
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <button class="btn btn-sm btn-light w-100 text-muted" disabled>Chưa có ảnh hiện trạng</button>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex gap-2">
+                                        <form asp-action="AdminApproveDelivery" method="post" class="flex-grow-1">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="maMinhChung" value="@item.MaMinhChung" />
+                                            <input type="hidden" name="isSuccess" value="true" />
+                                            <button type="submit" class="btn btn-success w-100 rounded-pill fw-bold">
+                                                <i class="bi bi-star-fill text-warning"></i> Duyệt Hoàn Tất (+1 ⭐, Tối Đa 7 ⭐)
+                                            </button>
+                                        </form>
+
+                                        <form asp-action="AdminApproveDelivery" method="post" class="flex-grow-1">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="maMinhChung" value="@item.MaMinhChung" />
+                                            <input type="hidden" name="isSuccess" value="false" />
+                                            <button type="submit" class="btn btn-danger w-100 rounded-pill fw-bold">
+                                                <i class="bi bi-slash-circle"></i> Phạt Bỏ Thầu (-3 ⭐)
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- PANE 3: QUẢN LÝ PHÂN QUYỀN & THÀNH VIÊN -->
+        <div class="tab-pane fade @(currentTab == "roles" ? "show active" : "")" id="roles-pane">
+            <div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
+                <div class="card-header bg-navy text-white d-flex justify-content-between align-items-center py-3">
+                    <span class="fw-bold"><i class="bi bi-shield-lock-fill text-warning me-1"></i> Phân Quyền Nhanh Theo Địa Chỉ Email</span>
+                    <span class="badge bg-warning text-dark fw-bold">Dành Riêng Cho Admin</span>
+                </div>
+                <div class="card-body bg-light p-4">
+                    <form asp-action="UpdateRoleByEmail" method="post" class="row g-3 align-items-end">
+                        @Html.AntiForgeryToken()
+                        <div class="col-md-5">
+                            <label class="form-label fw-bold text-dark small">Nhập Email tài khoản cần phân quyền:</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white"><i class="bi bi-envelope-at text-warning"></i></span>
+                                <input type="email" name="email" class="form-control" placeholder="Ví dụ: hoangan336699@gmail.com" required />
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold text-dark small">Chọn Vai trò / Phân quyền:</label>
+                            <select name="vaiTroMoi" class="form-select fw-semibold">
+                                <option value="USER">Thành viên thông thường (USER)</option>
+                                <option value="MODERATOR">Kiểm duyệt viên sàn (MODERATOR)</option>
+                                <option value="ADMIN">Quản trị viên tối cao (ADMIN)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-warning w-100 fw-bold text-dark py-2 shadow-sm">
+                                <i class="bi bi-check2-circle me-1"></i> CẬP NHẬT PHÂN QUYỀN
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+                <div class="card-header bg-navy text-white d-flex justify-content-between align-items-center py-3">
+                    <span class="fw-bold"><i class="bi bi-people-fill me-1"></i> Danh Sách Thành Viên & Quản Lý Vai Trò (@Model.DanhSachThanhVien.Count thành viên)</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Họ & Tên</th>
+                                    <th>Email / SĐT</th>
+                                    <th>CCCD</th>
+                                    <th>Điểm Tín Nhiệm</th>
+                                    <th>Vai Trò Hiện Tại</th>
+                                    <th>Thao Tác Phân Quyền</th>
+                                    <th>Trạng Thái</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var u in Model.DanhSachThanhVien)
+                                {
+                                    int score = u.TinNhiem?.DiemTinNhiem ?? 5;
+                                    <tr>
+                                        <td><strong>#@u.MaNguoiDung</strong></td>
+                                        <td>
+                                            <div class="fw-bold">@u.HoVaTen</div>
+                                            <small class="text-muted">Tham gia: @u.NgayTao.ToLocalTime().ToString("dd/MM/yyyy")</small>
+                                        </td>
+                                        <td>
+                                            <div>@u.Email</div>
+                                            <small class="text-muted">@u.SoDienThoai</small>
+                                        </td>
+                                        <td><code>@u.SoCCCD</code></td>
+                                        <td>
+                                            <!-- Chỉnh sửa nhanh Điểm Tín Nhiệm -->
+                                            <form asp-action="AdjustUserScore" method="post" class="d-flex align-items-center gap-1">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="maNguoiDung" value="@u.MaNguoiDung" />
+                                                <select name="diemMoi" class="form-select form-select-sm" style="width: 80px;" onchange="this.form.submit()">
+                                                    @for (int s = 1; s <= 7; s++)
+                                                    {
+                                                        if (s == score)
+                                                        {
+                                                            <option value="@s" selected>@s ⭐</option>
+                                                        }
+                                                        else
+                                                        {
+                                                            <option value="@s">@s ⭐</option>
+                                                        }
+                                                    }
+                                                </select>
+                                            </form>
+                                        </td>
+                                        <td>
+                                            @if (u.VaiTro == "ADMIN")
+                                            {
+                                                <span class="badge bg-danger fs-6 px-3 py-1 rounded-pill"><i class="bi bi-shield-shaded me-1"></i>ADMIN</span>
+                                            }
+                                            else if (u.VaiTro == "MODERATOR")
+                                            {
+                                                <span class="badge bg-primary fs-6 px-3 py-1 rounded-pill"><i class="bi bi-check2-circle me-1"></i>KIỂM DUYỆT VIÊN</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary fs-6 px-3 py-1 rounded-pill">NGƯỜI DÙNG</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <!-- Form Đổi Vai Trò -->
+                                            <form asp-action="UpdateUserRole" method="post" class="d-inline-flex gap-1">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="maNguoiDung" value="@u.MaNguoiDung" />
+                                                <select name="vaiTroMoi" class="form-select form-select-sm" style="width: 130px;">
+                                                    <option value="USER" selected="@(u.VaiTro == "USER")">Người Dùng</option>
+                                                    <option value="MODERATOR" selected="@(u.VaiTro == "MODERATOR")">Kiểm Duyệt Viên</option>
+                                                    <option value="ADMIN" selected="@(u.VaiTro == "ADMIN")">Quản Trị Admin</option>
+                                                </select>
+                                                <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill">Lưu</button>
+                                            </form>
+                                        </td>
+                                        <td>
+                                            <!-- Nút Khóa / Mở Khóa -->
+                                            <form asp-action="ToggleUserBlock" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="maNguoiDung" value="@u.MaNguoiDung" />
+                                                @if (u.IsBlocked)
+                                                {
+                                                    <button type="submit" class="btn btn-sm btn-success rounded-pill px-2">Mở Khóa</button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2">Khóa</button>
+                                                }
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

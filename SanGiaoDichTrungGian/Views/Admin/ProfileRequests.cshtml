@@ -1,0 +1,331 @@
+@model List<SanGiaoDichTrungGian.Models.YeuCauDoiThongTin>
+@{
+    ViewData["Title"] = "Quản Trị Kiểm Duyệt Thay Đổi Thông Tin Hồ Sơ";
+    string currentStatus = ViewBag.CurrentStatus as string ?? "CHO_DUYET";
+    int pendingCount = (int)(ViewBag.PendingCount ?? 0);
+    int approvedCount = (int)(ViewBag.ApprovedCount ?? 0);
+    int rejectedCount = (int)(ViewBag.RejectedCount ?? 0);
+}
+
+<div class="container py-4">
+    <!-- FLASH MESSAGES -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-2 fs-5 align-middle"></i>
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2 fs-5 align-middle"></i>
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- HEADER QUẢN TRỊ -->
+    <div class="card border-0 shadow rounded-4 mb-4 text-white overflow-hidden" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);">
+        <div class="card-body p-4 p-md-5 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-warning text-dark px-3 py-1 rounded-pill fw-bold">
+                        <i class="bi bi-shield-lock-fill me-1"></i> ADMIN AUDIT & APPROVAL
+                    </span>
+                    <span class="badge bg-info bg-opacity-25 text-info px-3 py-1 rounded-pill">KYC Compliance</span>
+                </div>
+                <h3 class="fw-bold mb-1">Kiểm Duyệt Thay Đổi Hồ Sơ & Định Danh Pháp Lý</h3>
+                <p class="text-white-50 small mb-0">
+                    Phê duyệt hoặc từ chối các yêu cầu cập nhật thông tin công dân (CCCD, Họ tên, SĐT, Tài khoản ngân hàng).
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a asp-action="ProfileRequests" asp-route-status="CHO_DUYET" class="btn btn-warning fw-bold px-3 py-2 shadow-sm">
+                    <i class="bi bi-hourglass-split me-1"></i> @pendingCount Đang Chờ Duyệt
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABS BỘ LỌC TRẠNG THÁI -->
+    <ul class="nav nav-pills mb-4 gap-2 bg-white p-2 rounded-4 shadow-sm border">
+        <li class="nav-item">
+            <a class="nav-link rounded-3 @(currentStatus == "CHO_DUYET" ? "active bg-warning text-dark fw-bold" : "text-secondary")" asp-action="ProfileRequests" asp-route-status="CHO_DUYET">
+                <i class="bi bi-clock-history me-1"></i> Chờ Phê Duyệt <span class="badge bg-dark text-warning ms-1">@pendingCount</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link rounded-3 @(currentStatus == "DA_DUYET" ? "active bg-success text-white fw-bold" : "text-secondary")" asp-action="ProfileRequests" asp-route-status="DA_DUYET">
+                <i class="bi bi-check2-circle me-1"></i> Đã Phê Duyệt <span class="badge bg-light text-dark ms-1">@approvedCount</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link rounded-3 @(currentStatus == "TU_CHOI" ? "active bg-danger text-white fw-bold" : "text-secondary")" asp-action="ProfileRequests" asp-route-status="TU_CHOI">
+                <i class="bi bi-x-circle me-1"></i> Đã Từ Chối <span class="badge bg-light text-dark ms-1">@rejectedCount</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link rounded-3 @(currentStatus == "ALL" ? "active bg-primary text-white fw-bold" : "text-secondary")" asp-action="ProfileRequests" asp-route-status="ALL">
+                <i class="bi bi-list-ul me-1"></i> Tất Cả
+            </a>
+        </li>
+    </ul>
+
+    <!-- DANH SÁCH YÊU CẦU -->
+    @if (Model != null && Model.Any())
+    {
+        <div class="row g-4">
+            @foreach (var item in Model)
+            {
+                var user = item.NguoiDung;
+                <div class="col-12">
+                    <div class="card border-0 shadow rounded-4 overflow-hidden">
+                        <!-- HEADER CỦA TỪNG CARD -->
+                        <div class="card-header bg-light p-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-secondary font-monospace">Yêu cầu #@item.MaYeuCau</span>
+                                <span class="fw-bold text-dark">@(user?.Email)</span>
+                                <span class="text-muted small">&bull; Gửi lúc: <strong>@item.ThoiDiemTao.ToString("dd/MM/yyyy HH:mm:ss")</strong></span>
+                            </div>
+                            <div>
+                                @if (item.TrangThai == "CHO_DUYET")
+                                {
+                                    <span class="badge bg-warning text-dark px-3 py-2">
+                                        <i class="bi bi-hourglass-split me-1"></i> ĐANG CHỜ ADMIN KIỂM DUYỆT
+                                    </span>
+                                }
+                                else if (item.TrangThai == "DA_DUYET")
+                                {
+                                    <span class="badge bg-success px-3 py-2">
+                                        <i class="bi bi-check2-circle me-1"></i> ĐÃ PHÊ DUYỆT LÚC @(item.ThoiDiemDuyet?.ToString("dd/MM/yyyy HH:mm"))
+                                    </span>
+                                }
+                                else if (item.TrangThai == "TU_CHOI")
+                                {
+                                    <span class="badge bg-danger px-3 py-2">
+                                        <i class="bi bi-x-circle me-1"></i> ĐÃ TỪ CHỐI LÚC @(item.ThoiDiemDuyet?.ToString("dd/MM/yyyy HH:mm"))
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary px-3 py-2">@item.TrangThai</span>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- BODY: SO SÁNH DỮ LIỆU CŨ VÀ MỚI -->
+                        <div class="card-body p-4">
+                            <!-- LÝ DO THAY ĐỔI -->
+                            <div class="p-3 bg-warning bg-opacity-10 border border-warning border-opacity-25 rounded-3 mb-4">
+                                <strong class="text-dark d-block mb-1">
+                                    <i class="bi bi-chat-quote-fill text-warning me-1"></i> Lý do người dùng xin thay đổi:
+                                </strong>
+                                <span class="text-dark">@item.LyDoThayDoi</span>
+                            </div>
+
+                            <div class="row g-4">
+                                <!-- CỘT TRÁI: DỮ LIỆU HIỆN TẠI (CŨ) -->
+                                <div class="col-md-6 border-end">
+                                    <h6 class="fw-bold text-secondary mb-3 text-uppercase small">
+                                        <i class="bi bi-file-earmark-person me-1"></i> Dữ Liệu Hồ Sơ Hiện Tại (Cũ)
+                                    </h6>
+                                    <div class="list-group list-group-flush small">
+                                        <div class="list-group-item px-0 d-flex justify-content-between">
+                                            <span class="text-muted">Họ và tên:</span>
+                                            <strong class="text-dark">@(user?.HoVaTen)</strong>
+                                        </div>
+                                        <div class="list-group-item px-0 d-flex justify-content-between">
+                                            <span class="text-muted">Số CCCD:</span>
+                                            <strong class="font-monospace text-dark">@(user?.SoCCCD)</strong>
+                                        </div>
+                                        <div class="list-group-item px-0 d-flex justify-content-between">
+                                            <span class="text-muted">Số điện thoại:</span>
+                                            <span class="text-dark">@(user?.SoDienThoai)</span>
+                                        </div>
+                                        <div class="list-group-item px-0 d-flex justify-content-between">
+                                            <span class="text-muted">Ngày sinh:</span>
+                                            <span class="text-dark">@(user?.NgaySinh.ToString("dd/MM/yyyy"))</span>
+                                        </div>
+                                        <div class="list-group-item px-0 d-flex justify-content-between">
+                                            <span class="text-muted">Nơi cấp CCCD:</span>
+                                            <span class="text-dark">@(user?.NoiCapCCCD ?? "Chưa cập nhật")</span>
+                                        </div>
+                                        <div class="list-group-item px-0 d-flex justify-content-between">
+                                            <span class="text-muted">Địa chỉ thường trú:</span>
+                                            <span class="text-dark text-end">@(user?.DiaChiThuongTru ?? "Chưa cập nhật")</span>
+                                        </div>
+                                        <div class="list-group-item px-0 d-flex justify-content-between">
+                                            <span class="text-muted">Tài khoản ngân hàng:</span>
+                                            <strong class="text-dark">@(user?.SoTaiKhoanNganHang ?? "Chưa liên kết") (@(user?.TenNganHang))</strong>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- CỘT PHẢI: DỮ LIỆU ĐỀ XUẤT CẬP NHẬT (MỚI) -->
+                                <div class="col-md-6">
+                                    <h6 class="fw-bold text-primary mb-3 text-uppercase small">
+                                        <i class="bi bi-arrow-repeat me-1"></i> Dữ Liệu Đề Xuất Cập Nhật (Mới)
+                                    </h6>
+                                    <div class="list-group list-group-flush small">
+                                        <div class="list-group-item px-0 d-flex justify-content-between @(user?.HoVaTen != item.HoVaTenMoi ? "bg-warning bg-opacity-10 px-2 rounded" : "")">
+                                            <span class="text-muted">Họ và tên mới:</span>
+                                            <strong class="text-primary">@item.HoVaTenMoi</strong>
+                                        </div>
+                                        <div class="list-group-item px-0 d-flex justify-content-between @(user?.SoCCCD != item.SoCCCDMoi ? "bg-warning bg-opacity-10 px-2 rounded" : "")">
+                                            <span class="text-muted">Số CCCD mới:</span>
+                                            <strong class="font-monospace text-primary fs-6">@item.SoCCCDMoi</strong>
+                                        </div>
+                                        <div class="list-group-item px-0 d-flex justify-content-between @(user?.SoDienThoai != item.SoDienThoaiMoi ? "bg-warning bg-opacity-10 px-2 rounded" : "")">
+                                            <span class="text-muted">Số điện thoại mới:</span>
+                                            <strong class="text-dark">@item.SoDienThoaiMoi</strong>
+                                        </div>
+                                        <div class="list-group-item px-0 d-flex justify-content-between @(user?.NgaySinh != item.NgaySinhMoi ? "bg-warning bg-opacity-10 px-2 rounded" : "")">
+                                            <span class="text-muted">Ngày sinh mới:</span>
+                                            <strong class="text-dark">@item.NgaySinhMoi.ToString("dd/MM/yyyy")</strong>
+                                        </div>
+                                        <div class="list-group-item px-0 d-flex justify-content-between">
+                                            <span class="text-muted">Nơi cấp CCCD mới:</span>
+                                            <span class="text-dark">@(item.NoiCapCCCDMoi ?? "Giữ nguyên")</span>
+                                        </div>
+                                        <div class="list-group-item px-0 d-flex justify-content-between">
+                                            <span class="text-muted">Địa chỉ mới:</span>
+                                            <span class="text-dark text-end">@(item.DiaChiThuongTruMoi ?? "Giữ nguyên")</span>
+                                        </div>
+                                        <div class="list-group-item px-0 d-flex justify-content-between @(user?.SoTaiKhoanNganHang != item.SoTaiKhoanNganHangMoi ? "bg-warning bg-opacity-10 px-2 rounded" : "")">
+                                            <span class="text-muted">Tài khoản ngân hàng mới:</span>
+                                            <strong class="text-success">
+                                                @(string.IsNullOrEmpty(item.SoTaiKhoanNganHangMoi) ? "Giữ nguyên" : $"{item.SoTaiKhoanNganHangMoi} ({item.TenNganHangMoi}) - Chủ TK: {item.TenChuTaiKhoanMoi}")
+                                            </strong>
+                                        </div>
+                                    </div>
+
+                                    <!-- ẢNH CCCD MỚI NẾU CÓ -->
+                                    @if (!string.IsNullOrEmpty(item.AnhCCCDMatTruocMoi) || !string.IsNullOrEmpty(item.AnhCCCDMatSauMoi))
+                                    {
+                                        <div class="mt-3 p-2 bg-light rounded-3">
+                                            <span class="small fw-bold text-muted d-block mb-2">Ảnh CCCD Mới Tải Lên:</span>
+                                            <div class="d-flex gap-2">
+                                                @if (!string.IsNullOrEmpty(item.AnhCCCDMatTruocMoi))
+                                                {
+                                                    <a href="@item.AnhCCCDMatTruocMoi" target="_blank" class="btn btn-sm btn-outline-primary">
+                                                        <i class="bi bi-image me-1"></i> Xem Mặt Trước
+                                                    </a>
+                                                }
+                                                @if (!string.IsNullOrEmpty(item.AnhCCCDMatSauMoi))
+                                                {
+                                                    <a href="@item.AnhCCCDMatSauMoi" target="_blank" class="btn btn-sm btn-outline-primary">
+                                                        <i class="bi bi-image me-1"></i> Xem Mặt Sau
+                                                    </a>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(item.GhiChuAdmin))
+                            {
+                                <div class="alert alert-secondary mt-3 mb-0 small">
+                                    <strong>Ghi chú của Admin:</strong> @item.GhiChuAdmin
+                                </div>
+                            }
+                        </div>
+
+                        <!-- FOOTER NÚT THAO TÁC DUYỆT / TỪ CHỐI -->
+                        @if (item.TrangThai == "CHO_DUYET")
+                        {
+                            <div class="card-footer bg-light p-3 px-4 d-flex justify-content-end gap-2 border-top">
+                                <!-- NÚT TỪ CHỐI -->
+                                <button type="button" class="btn btn-outline-danger fw-bold px-3" data-bs-toggle="modal" data-bs-target="#rejectModal-@item.MaYeuCau">
+                                    <i class="bi bi-x-circle me-1"></i> Từ Chối Yêu Cầu
+                                </button>
+
+                                <!-- NÚT PHÊ DUYỆT -->
+                                <button type="button" class="btn btn-success fw-bold px-4" data-bs-toggle="modal" data-bs-target="#approveModal-@item.MaYeuCau">
+                                    <i class="bi bi-check2-circle me-1"></i> Phê Duyệt Hồ Sơ Mới
+                                </button>
+                            </div>
+
+                            <!-- MODAL PHÊ DUYỆT -->
+                            <div class="modal fade" id="approveModal-@item.MaYeuCau" tabindex="-1">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content border-0 rounded-4 shadow">
+                                        <div class="modal-header bg-success text-white">
+                                            <h5 class="modal-title fw-bold">Xác Nhận Phê Duyệt Cập Nhật Hồ Sơ</h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form asp-action="ApproveProfileRequest" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="requestId" value="@item.MaYeuCau" />
+                                            <div class="modal-body p-4">
+                                                <p>
+                                                    Bạn chuẩn bị cập nhật thông tin chính thức cho người dùng <strong>@user?.Email</strong> sang thông tin mới:
+                                                </p>
+                                                <ul class="small text-secondary mb-3">
+                                                    <li>Họ tên mới: <strong>@item.HoVaTenMoi</strong></li>
+                                                    <li>Số CCCD mới: <strong class="font-monospace text-primary">@item.SoCCCDMoi</strong></li>
+                                                    <li>Số điện thoại mới: <strong>@item.SoDienThoaiMoi</strong></li>
+                                                    @if (!string.IsNullOrEmpty(item.SoTaiKhoanNganHangMoi))
+                                                    {
+                                                        <li>Ngân hàng mới: <strong>@item.SoTaiKhoanNganHangMoi (@item.TenNganHangMoi)</strong></li>
+                                                    }
+                                                </ul>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-semibold">Ghi chú phê duyệt (tùy chọn):</label>
+                                                    <input type="text" name="ghiChu" class="form-control" value="Admin đã đối soát thông tin hợp lệ và phê duyệt." />
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                                                <button type="submit" class="btn btn-success fw-bold px-4">Xác Nhận Duyệt Ngay</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- MODAL TỪ CHỐI -->
+                            <div class="modal fade" id="rejectModal-@item.MaYeuCau" tabindex="-1">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content border-0 rounded-4 shadow">
+                                        <div class="modal-header bg-danger text-white">
+                                            <h5 class="modal-title fw-bold">Từ Chối Yêu Cầu Thay Đổi Hồ Sơ</h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form asp-action="RejectProfileRequest" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="requestId" value="@item.MaYeuCau" />
+                                            <div class="modal-body p-4">
+                                                <p class="small text-muted mb-3">
+                                                    Vui lòng nêu rõ lý do từ chối để thông báo cho người dùng biết và khắc phục:
+                                                </p>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-semibold">Lý do từ chối <span class="text-danger">*</span>:</label>
+                                                    <textarea name="lyDoTuChoi" class="form-control" rows="3" placeholder="Ví dụ: Ảnh CCCD bị mờ không đọc được thông tin; Hoặc số CCCD mới không trùng khớp với họ tên khai báo; v.v." required></textarea>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                                                <button type="submit" class="btn btn-danger fw-bold px-4">Xác Nhận Từ Chối</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="card border-0 shadow rounded-4 p-5 text-center text-secondary">
+            <i class="bi bi-inbox fs-1 mb-2 text-muted"></i>
+            <h5 class="fw-bold">Không có yêu cầu thay đổi thông tin nào phù hợp</h5>
+            <p class="small mb-0">Hiện tại không có hồ sơ nào đang chờ duyệt trong mục này.</p>
+        </div>
+    }
+</div>

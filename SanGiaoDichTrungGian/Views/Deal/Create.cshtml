@@ -1,0 +1,130 @@
+@model SanGiaoDichTrungGian.Models.CreateDealViewModel
+@{
+    ViewData["Title"] = "Khởi Tạo Hợp Đồng & Thỏa Thuận Nghiệm Thu";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-lg-9">
+        <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+            <div class="card-header text-white p-4" style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);">
+                <div class="d-flex align-items-center">
+                    <div class="bg-white bg-opacity-10 p-3 rounded-circle me-3">
+                        <i class="bi bi-file-earmark-code-fill text-warning fs-2"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-1">Thiết Lập Hợp Đồng & Tiêu Chuẩn Nghiệm Thu Sản Phẩm Số</h4>
+                        <p class="mb-0 text-white-50 small">Quy chuẩn hóa phạm vi bàn giao, tiêu chí nghiệm thu kỹ thuật và bảo chứng toàn vẹn dữ liệu SHA-256</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-4 p-md-5 bg-white">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <!-- VAI TRÒ CỦA NGƯỜI TẠO -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold fs-6">1. Bạn là bên nào trong hợp đồng bàn giao này? <span class="text-danger">*</span></label>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="card p-3 border-2 role-select-card h-100" style="cursor: pointer;">
+                                    <div class="form-check d-flex align-items-center">
+                                        <input class="form-check-input me-3" type="radio" asp-for="VaiTroNguoiTao" value="SELLER" checked />
+                                        <div>
+                                            <div class="fw-bold text-primary"><i class="bi bi-code-slash me-1"></i> BÊN BÀN GIAO (DEVELOPER / SELLER)</div>
+                                            <div class="text-secondary small">Tôi là Lập trình viên / Đội ngũ phát triển bàn giao mã nguồn & sản phẩm số</div>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="card p-3 border-2 role-select-card h-100" style="cursor: pointer;">
+                                    <div class="form-check d-flex align-items-center">
+                                        <input class="form-check-input me-3" type="radio" asp-for="VaiTroNguoiTao" value="BUYER" />
+                                        <div>
+                                            <div class="fw-bold text-success"><i class="bi bi-cart-check-fill me-1"></i> BÊN ĐẶT HÀNG / NGHIỆM THU (CLIENT)</div>
+                                            <div class="text-secondary small">Tôi là Khách hàng / Đơn vị đặt hàng, kiểm thử và nghiệm thu sản phẩm</div>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- THÔNG TIN TÀI SẢN SỐ & HỢP ĐỒNG -->
+                    <div class="mb-3">
+                        <label asp-for="TieuDe" class="form-label fw-semibold">2. Tên hợp đồng / Tên sản phẩm số bàn giao <span class="text-danger">*</span></label>
+                        <input asp-for="TieuDe" class="form-control form-control-lg" placeholder="Ví dụ: Bàn giao Source Code App Bán Hàng Flutter & Backend ASP.NET Core" />
+                        <span asp-validation-for="TieuDe" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="LoaiTaiSan" class="form-label fw-semibold">Phân loại sản phẩm số</label>
+                            <select asp-for="LoaiTaiSan" class="form-select form-select-lg">
+                                <option value="SOURCE_CODE">Mã nguồn phần mềm (Source Code Repository)</option>
+                                <option value="UI_UX_DESIGN">Bộ thiết kế giao diện UI/UX (Figma / Prototype)</option>
+                                <option value="DEV_SERVICE">Hợp đồng phát triển phần mềm theo yêu cầu</option>
+                                <option value="DATASET_AI">Mô hình AI / Bộ dữ liệu gán nhãn kỹ thuật</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="EmailDoiTac" class="form-label fw-semibold">Email Đối tác nghiệm thu (Tùy chọn)</label>
+                            <input asp-for="EmailDoiTac" class="form-control form-control-lg" placeholder="partner@example.com" />
+                            <div class="form-text small">Nếu để trống, hệ thống sẽ sinh mã định danh và đường dẫn liên kết để bạn gửi cho đối tác.</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="MoTaYeuCau" class="form-label fw-semibold">3. Phạm vi bàn giao & Tiêu chí nghiệm thu kỹ thuật (Acceptance Checklist) <span class="text-danger">*</span></label>
+                        <textarea asp-for="MoTaYeuCau" class="form-control" rows="5" placeholder="1. Bàn giao đầy đủ mã nguồn Frontend, Backend, file hướng dẫn cài đặt README.md
+2. Cung cấp file cơ sở dữ liệu SQL Server và script Migration
+3. Cung cấp mã băm SHA-256 để đối chiếu tính toàn vẹn của tệp mã nguồn
+4. Thời gian kiểm thử và chạy thử nghiệm chức năng (UAT): 48 giờ"></textarea>
+                        <span asp-validation-for="MoTaYeuCau" class="text-danger small"></span>
+                    </div>
+
+                    <!-- GIÁ TRỊ & THỜI GIAN KIỂM THỬ -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label asp-for="TongTien" class="form-label fw-semibold">Tổng giá trị hợp đồng dịch vụ (VNĐ) <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-lg">
+                                <input asp-for="TongTien" class="form-control font-monospace fw-bold text-success" />
+                                <span class="input-group-text bg-light fw-bold">VNĐ</span>
+                            </div>
+                            <span asp-validation-for="TongTien" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ThoiGianKiemThuGio" class="form-label fw-semibold">Thời hạn kiểm thử nghiệm thu (Giờ)</label>
+                            <div class="input-group input-group-lg">
+                                <input asp-for="ThoiGianKiemThuGio" class="form-control font-monospace" />
+                                <span class="input-group-text bg-light">Giờ (Mặc định: 48h)</span>
+                            </div>
+                            <span asp-validation-for="ThoiGianKiemThuGio" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-light rounded-3 mb-4 border d-flex align-items-center">
+                        <i class="bi bi-shield-check text-primary fs-3 me-3"></i>
+                        <div class="small text-secondary">
+                            <strong class="text-dark">Cơ chế quản lý chất lượng & toàn vẹn dữ liệu:</strong>
+                            Mỗi gói bàn giao sẽ được hệ thống băm mã SHA-256 độc nhất để đối chiếu, hỗ trợ theo dõi vòng đời phát triển phần mềm và xuất Biên bản nghiệm thu kỹ thuật điện tử khi hai bên hoàn tất.
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg fw-bold py-3 shadow">
+                            <i class="bi bi-file-earmark-plus-fill me-2"></i> THIẾT LẬP HỢP ĐỒNG & KHỞI TẠO BÀN GIAO
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
