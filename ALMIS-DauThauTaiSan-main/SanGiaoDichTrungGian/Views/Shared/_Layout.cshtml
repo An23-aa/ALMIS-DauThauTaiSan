@@ -275,6 +275,11 @@
                             <i class="bi bi-file-earmark-plus me-1"></i> Lập Đề Xuất
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Chat" asp-action="Index">
+                            <i class="bi bi-chat-square-dots-fill text-warning me-1"></i> Chat Chung
+                        </a>
+                    </li>
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <li class="nav-item">
@@ -363,8 +368,219 @@
         </div>
     </footer>
 
-    <!-- Bootstrap 5 Scripts -->
+    <!-- FLOATING CHAT CHUNG WIDGET -->
+    <div id="almisFloatingChatWrapper" style="position: fixed; bottom: 22px; right: 22px; z-index: 1055;">
+        <div id="almisFloatingChatBox" class="card shadow-lg border-0 rounded-4 overflow-hidden mb-2" style="display: none; width: 350px; max-width: calc(100vw - 32px); background: #0E1626; border: 1px solid rgba(212, 175, 55, 0.45) !important;">
+            <div class="card-header p-3 d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #070B14 0%, #131E33 100%); border-bottom: 1px solid rgba(212, 175, 55, 0.25);">
+                <div>
+                    <div class="fw-bold text-warning small"><i class="bi bi-chat-square-dots-fill me-1"></i> CHAT CHUNG TOÀN SÀN</div>
+                    <small class="text-white-50" style="font-size: 0.72rem;">
+                        <span class="text-success">●</span> <span class="almis-global-online-count">1</span> online •
+                        <a asp-controller="Chat" asp-action="Index" class="text-warning text-decoration-none">Mở rộng</a>
+                    </small>
+                </div>
+                <button type="button" class="btn-close btn-close-white btn-sm" onclick="window.AlmisGlobalChat.toggleWidget()"></button>
+            </div>
+            <div id="almisWidgetMessages" class="p-3" style="height: 290px; overflow-y: auto; background: #070B14; font-size: 0.85rem;">
+                <div class="text-center text-white-50 small py-4">Đang tải tin nhắn...</div>
+            </div>
+            <div class="p-2 border-top" style="background: #0E1626; border-color: rgba(212, 175, 55, 0.25) !important;">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="input-group input-group-sm">
+                        <input type="text" id="almisWidgetInput" class="form-control bg-dark text-white border-secondary" maxlength="500"
+                               placeholder="Nhắn tin vào Chat Chung..."
+                               onkeydown="if(event.key==='Enter') window.AlmisGlobalChat.sendFromWidget()" />
+                        <button type="button" class="btn btn-gold fw-bold" onclick="window.AlmisGlobalChat.sendFromWidget()">
+                            <i class="bi bi-send-fill"></i>
+                        </button>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-1">
+                        <a asp-controller="Account" asp-action="Login" class="btn btn-gold btn-sm rounded-pill px-3 w-100">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Đăng nhập để nhắn Chat Chung
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <button type="button" id="almisFloatingChatBtn" onclick="window.AlmisGlobalChat.toggleWidget()"
+                class="btn btn-gold rounded-pill px-3 py-2 shadow-lg d-flex align-items-center gap-2 ms-auto"
+                style="box-shadow: 0 6px 24px rgba(212, 175, 55, 0.45);">
+            <i class="bi bi-chat-dots-fill fs-5"></i>
+            <span class="fw-bold">Chat Chung</span>
+            <span id="almisUnreadBadge" class="badge bg-danger rounded-pill" style="display: none;">0</span>
+        </button>
+    </div>
+
+    <!-- Bootstrap 5 & SignalR Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    <script>
+        (function () {
+            function escapeHtml(str) {
+                if (!str) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function roleBadgeHtml(role) {
+                if (role === 'ADMIN') return '<span class="badge bg-danger ms-1" style="font-size:0.65rem;">ADMIN</span>';
+                if (role === 'MODERATOR') return '<span class="badge bg-info text-dark ms-1" style="font-size:0.65rem;">HỘI ĐỒNG</span>';
+                return '';
+            }
+
+            function renderWidgetItem(m) {
+                return '<div class="mb-2 p-2 rounded-3" style="background: rgba(19, 30, 51, 0.85); border: 1px solid rgba(212, 175, 55, 0.14);">' +
+                    '<div class="d-flex justify-content-between align-items-center">' +
+                        '<div><strong class="text-warning">' + escapeHtml(m.tenNguoiGui) + '</strong>' + roleBadgeHtml(m.vaiTro) + '</div>' +
+                        '<small class="text-white-50" style="font-size:0.7rem;">' + escapeHtml(m.thoiGian) + '</small>' +
+                    '</div>' +
+                    '<div class="text-light mt-1" style="word-break: break-word;">' + escapeHtml(m.noiDung) + '</div>' +
+                '</div>';
+            }
+
+            function renderPageItem(m) {
+                return '<div class="mb-3 p-3 rounded-3" style="background: rgba(19, 30, 51, 0.85); border: 1px solid rgba(212, 175, 55, 0.15);">' +
+                    '<div class="d-flex justify-content-between align-items-center mb-1">' +
+                        '<div class="d-flex align-items-center gap-2 flex-wrap">' +
+                            '<strong class="text-warning">' + escapeHtml(m.tenNguoiGui) + '</strong>' +
+                            roleBadgeHtml(m.vaiTro) +
+                            '<span class="badge bg-dark border border-warning border-opacity-50 text-warning" style="font-size: 0.7rem;">' + escapeHtml(m.diemTinNhiem) + '/7 ⭐</span>' +
+                        '</div>' +
+                        '<small class="text-white-50">' + escapeHtml(m.thoiGian) + '</small>' +
+                    '</div>' +
+                    '<div class="text-light" style="word-break: break-word;">' + escapeHtml(m.noiDung) + '</div>' +
+                '</div>';
+            }
+
+            let isOpen = false;
+            let historyLoaded = false;
+            let unreadCount = 0;
+
+            const hub = new signalR.HubConnectionBuilder()
+                .withUrl('/generalChatHub')
+                .withAutomaticReconnect()
+                .build();
+
+            function loadWidgetHistory() {
+                if (historyLoaded) return;
+                historyLoaded = true;
+                fetch('/Chat/History?take=40')
+                    .then(r => r.json())
+                    .then(items => {
+                        const box = document.getElementById('almisWidgetMessages');
+                        if (!box) return;
+                        if (!items || items.length === 0) {
+                            box.innerHTML = '<div id="almisWidgetEmpty" class="text-center text-white-50 small py-4">Chưa có tin nhắn nào. Hãy gửi lời chào!</div>';
+                        } else {
+                            box.innerHTML = items.map(renderWidgetItem).join('');
+                            box.scrollTop = box.scrollHeight;
+                        }
+                    })
+                    .catch(() => {
+                        const box = document.getElementById('almisWidgetMessages');
+                        if (box) box.innerHTML = '<div class="text-danger small text-center py-3">Không tải được lịch sử chat.</div>';
+                    });
+            }
+
+            hub.on('UpdateOnlineCount', count => {
+                document.querySelectorAll('.almis-global-online-count').forEach(el => {
+                    el.innerText = count;
+                });
+            });
+
+            hub.on('ReceiveGlobalChatError', msg => {
+                alert(msg);
+            });
+
+            hub.on('ReceiveGlobalMessage', m => {
+                const wBox = document.getElementById('almisWidgetMessages');
+                if (wBox && historyLoaded) {
+                    const emptyW = document.getElementById('almisWidgetEmpty');
+                    if (emptyW) emptyW.remove();
+                    wBox.insertAdjacentHTML('beforeend', renderWidgetItem(m));
+                    wBox.scrollTop = wBox.scrollHeight;
+                }
+
+                const pBox = document.getElementById('globalPageMessages');
+                if (pBox) {
+                    const emptyP = document.getElementById('emptyGlobalPageNote');
+                    if (emptyP) emptyP.remove();
+                    pBox.insertAdjacentHTML('beforeend', renderPageItem(m));
+                    pBox.scrollTop = pBox.scrollHeight;
+                }
+
+                if (!isOpen && !pBox) {
+                    unreadCount++;
+                    const badge = document.getElementById('almisUnreadBadge');
+                    if (badge) {
+                        badge.innerText = unreadCount > 99 ? '99+' : unreadCount;
+                        badge.style.display = 'inline-block';
+                    }
+                }
+            });
+
+            hub.start()
+                .then(() => {
+                    const st = document.getElementById('globalPageStatusBadge');
+                    if (st) {
+                        st.className = 'badge bg-success px-3 py-2 rounded-pill';
+                        st.innerText = 'Đã kết nối Real-time';
+                    }
+                })
+                .catch(err => {
+                    console.error('GeneralChatHub error:', err);
+                    const st = document.getElementById('globalPageStatusBadge');
+                    if (st) {
+                        st.className = 'badge bg-danger px-3 py-2 rounded-pill';
+                        st.innerText = 'Mất kết nối';
+                    }
+                });
+
+            window.AlmisGlobalChat = {
+                toggleWidget: function () {
+                    const box = document.getElementById('almisFloatingChatBox');
+                    if (!box) return;
+                    isOpen = !isOpen;
+                    box.style.display = isOpen ? 'block' : 'none';
+                    if (isOpen) {
+                        unreadCount = 0;
+                        const badge = document.getElementById('almisUnreadBadge');
+                        if (badge) badge.style.display = 'none';
+                        loadWidgetHistory();
+                        const wBox = document.getElementById('almisWidgetMessages');
+                        if (wBox) wBox.scrollTop = wBox.scrollHeight;
+                    }
+                },
+                send: function (text) {
+                    if (!text) return false;
+                    if (hub.state !== signalR.HubConnectionState.Connected) {
+                        alert('Kết nối Chat Chung chưa sẵn sàng, vui lòng thử lại sau vài giây!');
+                        return false;
+                    }
+                    hub.invoke('SendGlobalMessage', text).catch(err => console.error('SendGlobalMessage error:', err));
+                    return true;
+                },
+                sendFromWidget: function () {
+                    const input = document.getElementById('almisWidgetInput');
+                    if (!input) return;
+                    const text = input.value.trim();
+                    if (!text) return;
+                    if (this.send(text)) {
+                        input.value = '';
+                    }
+                }
+            };
+        })();
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

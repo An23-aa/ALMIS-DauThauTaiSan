@@ -806,4 +806,30 @@ namespace SanGiaoDichTrungGian.Models
 
         public DateTime ThoiGianGui { get; set; } = DateTime.UtcNow;
     }
+
+    // 17. BẢNG TIN NHẮN CHAT CHUNG TOÀN SÀN (GLOBAL_CHAT_MESSAGES)
+    [Table("TinNhanChung")]
+    public class TinNhanChung
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public long MaTinNhan { get; set; }
+
+        public long? MaNguoiGui { get; set; }
+        [ForeignKey("MaNguoiGui")]
+        public virtual NguoiDung? NguoiGui { get; set; }
+
+        [MaxLength(100)]
+        public string TenNguoiGui { get; set; } = string.Empty;
+
+        [MaxLength(20)]
+        public string VaiTro { get; set; } = "USER";
+
+        public int DiemTinNhiem { get; set; } = 5;
+
+        [MaxLength(500)]
+        public string NoiDung { get; set; } = string.Empty;
+
+        public DateTime ThoiGianGui { get; set; } = DateTime.UtcNow;
+    }
 }

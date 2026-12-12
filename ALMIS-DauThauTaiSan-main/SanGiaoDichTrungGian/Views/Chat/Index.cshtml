@@ -1,0 +1,109 @@
+@model List<SanGiaoDichTrungGian.Models.TinNhanChung>
+@{
+    ViewData["Title"] = "Chat Chung Toàn Sàn";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden" style="background: #0E1626; border: 1px solid rgba(212, 175, 55, 0.35) !important;">
+                <div class="card-header p-4 d-flex flex-wrap justify-content-between align-items-center gap-3" style="background: linear-gradient(135deg, #070B14 0%, #131E33 100%); border-bottom: 1px solid rgba(212, 175, 55, 0.25);">
+                    <div>
+                        <span class="badge bg-warning text-dark px-3 py-1 rounded-pill fw-bold mb-2">KÊNH TRAO ĐỔI CÔNG KHAI</span>
+                        <h3 class="fw-bold text-white mb-1">
+                            <i class="bi bi-chat-square-text-fill text-warning me-2"></i>Chat Chung Toàn Sàn ALMIS
+                        </h3>
+                        <p class="mb-0 text-white-50 small">Trao đổi hỏi đáp, tìm hiểu thông tin đấu giá tài sản & kết nối trực tiếp với Admin và các đối tác.</p>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-dark border border-success text-success px-3 py-2 rounded-pill">
+                            <i class="bi bi-circle-fill small me-1"></i>
+                            <span class="almis-global-online-count">1</span> đang online
+                        </span>
+                        <span id="globalPageStatusBadge" class="badge bg-secondary px-3 py-2 rounded-pill">
+                            Đang kết nối...
+                        </span>
+                    </div>
+                </div>
+
+                <div class="card-body p-0">
+                    <div id="globalPageMessages" class="p-4" style="height: 460px; overflow-y: auto; background: #070B14;">
+                        @if (!Model.Any())
+                        {
+                            <div id="emptyGlobalPageNote" class="text-center text-white-50 py-5">
+                                <i class="bi bi-chat-dots fs-1 text-warning d-block mb-2"></i>
+                                Chưa có tin nhắn nào trong kênh Chat Chung. Hãy là người đầu tiên bắt đầu cuộc trò chuyện!
+                            </div>
+                        }
+                        @foreach (var msg in Model)
+                        {
+                            <div class="mb-3 p-3 rounded-3" style="background: rgba(19, 30, 51, 0.85); border: 1px solid rgba(212, 175, 55, 0.15);">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <strong class="text-warning">@msg.TenNguoiGui</strong>
+                                        @if (msg.VaiTro == "ADMIN")
+                                        {
+                                            <span class="badge bg-danger" style="font-size: 0.7rem;">ADMIN</span>
+                                        }
+                                        else if (msg.VaiTro == "MODERATOR")
+                                        {
+                                            <span class="badge bg-info text-dark" style="font-size: 0.7rem;">HỘI ĐỒNG</span>
+                                        }
+                                        <span class="badge bg-dark border border-warning border-opacity-50 text-warning" style="font-size: 0.7rem;">@msg.DiemTinNhiem/7 ⭐</span>
+                                    </div>
+                                    <small class="text-white-50">@msg.ThoiGianGui.ToLocalTime().ToString("HH:mm:ss")</small>
+                                </div>
+                                <div class="text-light" style="word-break: break-word;">@msg.NoiDung</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="card-footer p-3" style="background: #0E1626; border-top: 1px solid rgba(212, 175, 55, 0.25);">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <div class="input-group input-group-lg">
+                            <input type="text" id="globalPageInput" class="form-control bg-dark text-white border-secondary" maxlength="500"
+                                   placeholder="Nhập tin nhắn gửi lên Chat Chung toàn sàn..."
+                                   onkeydown="if(event.key==='Enter') sendGlobalFromPage()" />
+                            <button type="button" class="btn btn-gold px-4 fw-bold" onclick="sendGlobalFromPage()">
+                                <i class="bi bi-send-fill me-1"></i> Gửi
+                            </button>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 py-1">
+                            <span class="text-white-50 small">Bạn đang xem ở chế độ khách. Đăng nhập để gửi tin nhắn vào Chat Chung.</span>
+                            <a asp-controller="Account" asp-action="Login" class="btn btn-gold btn-sm rounded-pill px-4">
+                                <i class="bi bi-box-arrow-in-right me-1"></i> Đăng Nhập Ngay
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        const box = document.getElementById('globalPageMessages');
+        if (box) box.scrollTop = box.scrollHeight;
+
+        const floatingContainer = document.getElementById('almisFloatingChatWrapper');
+        if (floatingContainer) floatingContainer.style.display = 'none';
+
+        window.sendGlobalFromPage = function () {
+            const input = document.getElementById('globalPageInput');
+            if (!input || !window.AlmisGlobalChat) return;
+            const text = input.value.trim();
+            if (!text) return;
+            if (window.AlmisGlobalChat.send(text)) {
+                input.value = '';
+            }
+        };
+    })();
+</script>
+}

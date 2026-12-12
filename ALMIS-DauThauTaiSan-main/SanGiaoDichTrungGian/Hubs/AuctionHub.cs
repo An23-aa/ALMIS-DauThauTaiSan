@@ -149,7 +149,7 @@ namespace SanGiaoDichTrungGian.Hubs
             var currentUser = await _context.NguoiDungs.FindAsync(userId);
             string maskedName = MaskFullName(currentUser?.HoVaTen ?? "Người dùng");
 
-            _context.TinNhanPhiens.Add(new TinNhanPhien
+            var bidChatMsg = new TinNhanPhien
             {
                 MaPhien = maPhien,
                 MaNguoiGui = userId,
@@ -157,7 +157,8 @@ namespace SanGiaoDichTrungGian.Hubs
                 NoiDung = $"đã đặt giá {giaDau:N0} VNĐ (Tín nhiệm: {userCredit.DiemTinNhiem}/7 ⭐)",
                 LoaiTinNhan = "DAT_GIA",
                 ThoiGianGui = DateTime.UtcNow
-            });
+            };
+            _context.TinNhanPhiens.Add(bidChatMsg);
 
             await _context.SaveChangesAsync();
 
@@ -178,12 +179,30 @@ namespace SanGiaoDichTrungGian.Hubs
                 thoiDiemKetThucIso = utcEndIso,
                 daGiaHan = daGiaHan
             });
+
+            await Clients.Group($"Auction_{maPhien}").SendAsync("ReceiveChatMessage", new
+            {
+                tenNguoiGui = maskedName,
+                diemTinNhiem = userCredit.DiemTinNhiem,
+                noiDung = bidChatMsg.NoiDung,
+                loaiTinNhan = "DAT_GIA",
+                thoiGian = bidChatMsg.ThoiGianGui.ToLocalTime().ToString("HH:mm:ss")
+            });
         }
 
         public async Task SendChatMessage(long maPhien, string message)
         {
             var userId = GetCurrentUserId();
-            if (userId == 0 || string.IsNullOrWhiteSpace(message)) return;
+            if (userId == 0)
+            {
+                await Clients.Caller.SendAsync("ReceiveChatError", "Vui lòng đăng nhập tài khoản để tham gia trò chuyện trong phòng!");
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(message)) return;
+
+            var trimmedMsg = message.Trim();
+            if (trimmedMsg.Length > 500)
+                trimmedMsg = trimmedMsg.Substring(0, 500);
 
             var user = await _context.NguoiDungs.FindAsync(userId);
             var credit = await _context.TinNhiemNguoiDungs.FirstOrDefaultAsync(t => t.MaNguoiDung == userId);
@@ -195,7 +214,7 @@ namespace SanGiaoDichTrungGian.Hubs
                 MaPhien = maPhien,
                 MaNguoiGui = userId,
                 TenNguoiGui = maskedName,
-                NoiDung = message.Trim(),
+                NoiDung = trimmedMsg,
                 LoaiTinNhan = "CHAT",
                 ThoiGianGui = DateTime.UtcNow
             };
@@ -208,6 +227,7 @@ namespace SanGiaoDichTrungGian.Hubs
                 tenNguoiGui = maskedName,
                 diemTinNhiem = score,
                 noiDung = chat.NoiDung,
+                loaiTinNhan = "CHAT",
                 thoiGian = chat.ThoiGianGui.ToLocalTime().ToString("HH:mm:ss")
             };
 

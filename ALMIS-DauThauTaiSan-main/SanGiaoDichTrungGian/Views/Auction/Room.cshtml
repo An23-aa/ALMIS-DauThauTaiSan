@@ -404,20 +404,33 @@
                     <div class="tab-content">
                         <!-- TAB CHAT -->
                         <div class="tab-pane fade show active" id="tabChat">
-                            <div id="chatMessagesBox" class="p-3" style="height: 300px; overflow-y: auto; background-color: #fdfdfd;">
+                            <div id="chatMessagesBox" class="p-3 text-dark" style="height: 300px; overflow-y: auto; background-color: #fdfdfd;">
+                                @if (!Model.LichSuChat.Any())
+                                {
+                                    <div id="emptyRoomChatNote" class="text-muted small text-center py-4">Chưa có tin nhắn nào trong phòng đấu giá này. Hãy gửi lời chào!</div>
+                                }
                                 @foreach (var c in Model.LichSuChat)
                                 {
-                                    <div class="mb-2 @(c.LoaiTinNhan == "DAT_GIA" ? "text-primary fw-semibold" : "")">
+                                    <div class="mb-2 @(c.LoaiTinNhan == "DAT_GIA" ? "text-primary fw-semibold" : "text-dark")">
                                         <small class="text-muted">[@c.ThoiGianGui.ToLocalTime().ToString("HH:mm:ss")]</small>
                                         <strong>@c.TenNguoiGui:</strong> @c.NoiDung
                                     </div>
                                 }
                             </div>
                             <div class="p-3 border-top bg-white">
-                                <div class="input-group">
-                                    <input type="text" id="inputChatMessage" class="form-control" placeholder="Nhập tin nhắn trao đổi trong phòng..." onkeydown="if(event.key==='Enter') sendChatMessage()">
-                                    <button class="btn btn-dark" onclick="sendChatMessage()"><i class="bi bi-send-fill text-warning"></i></button>
-                                </div>
+                                @if (User.Identity?.IsAuthenticated == true)
+                                {
+                                    <div class="input-group">
+                                        <input type="text" id="inputChatMessage" class="form-control" maxlength="500" placeholder="Nhập tin nhắn trao đổi trong phòng..." onkeydown="if(event.key==='Enter') sendChatMessage()">
+                                        <button class="btn btn-dark" type="button" onclick="sendChatMessage()"><i class="bi bi-send-fill text-warning"></i></button>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="text-center small text-muted">
+                                        Vui lòng <a asp-controller="Account" asp-action="Login" class="fw-bold text-primary">Đăng nhập</a> để gửi tin nhắn vào phòng đấu giá.
+                                    </div>
+                                }
                             </div>
                         </div>
 
@@ -609,8 +622,22 @@
 }
 
 @section Scripts {
-<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
 <script>
+    function escapeRoomHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    const initialChatBox = document.getElementById("chatMessagesBox");
+    if (initialChatBox) {
+        initialChatBox.scrollTop = initialChatBox.scrollHeight;
+    }
+
     function changeMainImage(url) {
         const mainImg = document.getElementById('mainProductImage');
         const dlBtn = document.getElementById('btnDownloadMainImage');
@@ -676,11 +703,20 @@
         alert(message);
     });
 
+    connection.on("ReceiveChatError", (message) => {
+        alert(message);
+    });
+
     connection.on("ReceiveChatMessage", (data) => {
         const box = document.getElementById("chatMessagesBox");
-        const msg = '<div class="mb-2">' +
-            '<small class="text-muted">[' + data.thoiGian + ']</small> ' +
-            '<strong>' + data.tenNguoiGui + ':</strong> ' + data.noiDung +
+        if (!box) return;
+        const emptyNote = document.getElementById("emptyRoomChatNote");
+        if (emptyNote) emptyNote.remove();
+
+        const isBid = data.loaiTinNhan === "DAT_GIA";
+        const msg = '<div class="mb-2 ' + (isBid ? 'text-primary fw-semibold' : 'text-dark') + '">' +
+            '<small class="text-muted">[' + escapeRoomHtml(data.thoiGian) + ']</small> ' +
+            '<strong>' + escapeRoomHtml(data.tenNguoiGui) + ':</strong> ' + escapeRoomHtml(data.noiDung) +
         '</div>';
         box.insertAdjacentHTML('beforeend', msg);
         box.scrollTop = box.scrollHeight;
@@ -724,9 +760,15 @@
 
     function sendChatMessage() {
         const input = document.getElementById("inputChatMessage");
+        if (!input) return;
         const msg = input.value.trim();
         if (!msg) return;
-        connection.invoke("SendChatMessage", maPhien, msg);
+        if (connection.state !== signalR.HubConnectionState.Connected) {
+            alert("Kết nối SignalR chưa sẵn sàng, vui lòng đợi một chút!");
+            return;
+        }
+        connection.invoke("SendChatMessage", maPhien, msg)
+            .catch(err => console.error("SendChatMessage error:", err));
         input.value = "";
     }
 

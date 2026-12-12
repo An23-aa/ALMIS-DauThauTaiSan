@@ -27,6 +27,7 @@ namespace SanGiaoDichTrungGian.Models
         public DbSet<BaoLanhHanMuc> BaoLanhHanMucs { get; set; }
         public DbSet<MinhChungGiaoNhan> MinhChungGiaoNhans { get; set; }
         public DbSet<TinNhanPhien> TinNhanPhiens { get; set; }
+        public DbSet<TinNhanChung> TinNhanChungs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -155,6 +156,12 @@ namespace SanGiaoDichTrungGian.Models
                 .WithMany(p => p.DanhSachTinNhan)
                 .HasForeignKey(t => t.MaPhien)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<TinNhanChung>()
+                .HasOne(t => t.NguoiGui)
+                .WithMany()
+                .HasForeignKey(t => t.MaNguoiGui)
+                .OnDelete(DeleteBehavior.SetNull);
         }
     }
 }

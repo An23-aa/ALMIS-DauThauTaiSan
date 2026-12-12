@@ -111,6 +111,22 @@ using (var scope = app.Services.CreateScope())
             BEGIN
                 CREATE UNIQUE NONCLUSTERED INDEX IX_NguoiDung_SoCCCD ON NguoiDung(SoCCCD) WHERE SoCCCD IS NOT NULL;
             END;
+
+            -- 4. Bảng TinNhanChung (Chat Chung toàn sàn)
+            IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'TinNhanChung')
+            BEGIN
+                CREATE TABLE [TinNhanChung] (
+                    [MaTinNhan] bigint NOT NULL IDENTITY(1,1),
+                    [MaNguoiGui] bigint NULL,
+                    [TenNguoiGui] nvarchar(100) NOT NULL,
+                    [VaiTro] nvarchar(20) NOT NULL DEFAULT 'USER',
+                    [DiemTinNhiem] int NOT NULL DEFAULT 5,
+                    [NoiDung] nvarchar(500) NOT NULL,
+                    [ThoiGianGui] datetime2 NOT NULL DEFAULT GETUTCDATE(),
+                    CONSTRAINT [PK_TinNhanChung] PRIMARY KEY ([MaTinNhan]),
+                    CONSTRAINT [FK_TinNhanChung_NguoiDung_MaNguoiGui] FOREIGN KEY ([MaNguoiGui]) REFERENCES [NguoiDung]([MaNguoiDung]) ON DELETE SET NULL
+                );
+            END;
         ";
         context.Database.ExecuteSqlRaw(sqlUpdate);
 
@@ -149,8 +165,9 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// MAP SIGNALR AUCTION HUB REAL-TIME
+// MAP SIGNALR AUCTION HUB & GENERAL CHAT HUB REAL-TIME
 app.MapHub<AuctionHub>("/auctionHub");
+app.MapHub<GeneralChatHub>("/generalChatHub");
 
 app.MapControllerRoute(
     name: "default",
