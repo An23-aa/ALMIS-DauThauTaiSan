@@ -1,68 +1,264 @@
 ﻿@model IEnumerable<SanGiaoDichTrungGian.Models.PhienDauGia>
 @{
-    ViewData["Title"] = "Hệ Thống Thông Tin Quản Lý Đấu Thầu & Thanh Lý Tài Sản Doanh Nghiệp";
+    ViewData["Title"] = "Sảnh Đấu Thầu & Thanh Lý Tài Sản";
     int myScore = ViewBag.MyScore ?? 5;
     bool isAdminOrMod = User.IsInRole("ADMIN") || User.IsInRole("MODERATOR");
+    bool isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var itemsList = Model.ToList();
+    int totalShown = itemsList.Count;
+    int totalActive = ViewBag.TotalActive ?? 0;
+    int totalVehicles = itemsList.Count(a => a.DanhMuc == "XE_CO");
+    int totalOthers = totalShown - totalVehicles;
+    int scorePercent = Math.Clamp(myScore * 100 / 7, 14, 100);
+    bool useSpotlight = totalShown >= 3 || totalShown == 1;
+
+    string fallbackSvg = "data:image/svg+xml;utf8," + Uri.EscapeDataString(
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 400'>" +
+        "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#090E1A'/><stop offset='55%' stop-color='#131E33'/><stop offset='100%' stop-color='#070B14'/></linearGradient></defs>" +
+        "<rect width='640' height='400' fill='url(#g)'/>" +
+        "<circle cx='320' cy='180' r='56' fill='rgba(212,175,55,0.12)' stroke='rgba(250,204,21,0.45)' stroke-width='2'/>" +
+        "<path d='M292 195 L320 155 L348 195 Z M306 185 L334 185' fill='none' stroke='#FDE047' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/>" +
+        "<text x='320' y='272' text-anchor='middle' fill='#94A3B8' font-family='Segoe UI,Arial,sans-serif' font-size='20' font-weight='700'>ALMIS • HỒ SƠ TÀI SẢN</text>" +
+        "</svg>");
+
+    string FormatCategory(string? cat) => (cat ?? "").ToUpperInvariant() switch
+    {
+        "XE_CO" => "Xe Công Vụ & Vận Tải",
+        "CONG_NGHE" => "Thiết Bị CNTT & Văn Phòng",
+        "DONG_HO_TRANG_SUC" => "Đồng Hồ & Tài Sản Cao Cấp",
+        "DO_SUU_TAM_LUU_NIEM" => "Máy Móc & Tài Sản Khác",
+        _ => "Máy Móc & Tài Sản Khác"
+    };
+
+    string CategoryIcon(string? cat) => (cat ?? "").ToUpperInvariant() switch
+    {
+        "XE_CO" => "bi-truck",
+        "CONG_NGHE" => "bi-laptop",
+        "DONG_HO_TRANG_SUC" => "bi-watch",
+        _ => "bi-gear-wide-connected"
+    };
+
+    string FormatTimeLeft(DateTime endUtc, bool isLive)
+    {
+        if (!isLive) return "Đã chốt phiên";
+        var diff = DateTime.SpecifyKind(endUtc, DateTimeKind.Utc) - DateTime.UtcNow;
+        if (diff <= TimeSpan.Zero) return "Đã hết giờ";
+        if (diff.TotalDays >= 1) return $"Còn {(int)diff.TotalDays}d {diff.Hours}h";
+        if (diff.TotalHours >= 1) return $"Còn {(int)diff.TotalHours}h {diff.Minutes}m";
+        return $"Còn {Math.Max(1, diff.Minutes)} phút";
+    }
 }
 
-<div class="container py-4">
-    <!-- HERO BANNER DOANH NGHIỆP CHUYÊN NGHIỆP -->
-    <div class="card border-0 rounded-4 overflow-hidden mb-5 position-relative" 
-         style="background: linear-gradient(135deg, #090E1A 0%, #131E33 50%, #070B14 100%); border: 1px solid rgba(212, 175, 55, 0.35) !important; box-shadow: 0 15px 40px rgba(0,0,0,0.7), 0 0 25px rgba(212, 175, 55, 0.1);">
-        
-        <div class="card-body p-4 p-md-5">
-            <div class="row align-items-center">
-                <div class="col-lg-8">
-                    <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3" 
-                         style="background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.3);">
-                        <i class="bi bi-building-check text-warning"></i>
-                        <span class="small fw-bold" style="color: #FBF5B7;">HỆ THỐNG THÔNG TIN QUẢN TRỊ TÀI SẢN & ĐẤU THẦU DOANH NGHIỆP</span>
+<style>
+    .almis-view-switch {
+        background: rgba(7, 11, 20, 0.85);
+        border: 1px solid rgba(212, 175, 55, 0.28);
+        padding: 4px;
+        border-radius: 999px;
+        display: inline-flex;
+        gap: 4px;
+    }
+    .almis-view-btn {
+        border: none;
+        background: transparent;
+        color: #94A3B8;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 6px 14px;
+        border-radius: 999px;
+        transition: all 0.2s ease;
+    }
+    .almis-view-btn.active {
+        background: linear-gradient(135deg, #FDE047, #D4AF37);
+        color: #070B14;
+        box-shadow: 0 2px 10px rgba(212, 175, 55, 0.35);
+    }
+    .almis-bento-card {
+        background: linear-gradient(160deg, rgba(19, 30, 51, 0.94) 0%, rgba(10, 16, 30, 0.97) 100%);
+        border: 1px solid rgba(212, 175, 55, 0.24);
+        border-radius: 24px;
+        overflow: hidden;
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
+    }
+    .almis-bento-card:hover {
+        transform: translateY(-6px);
+        border-color: rgba(250, 204, 21, 0.68);
+        box-shadow: 0 24px 50px rgba(0, 0, 0, 0.72), 0 0 28px rgba(212, 175, 55, 0.16);
+    }
+    .almis-bento-media {
+        position: relative;
+        border-radius: 18px;
+        overflow: hidden;
+        background: #070B14;
+        border: 1px solid rgba(212, 175, 55, 0.16);
+    }
+    .almis-bento-media img {
+        transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .almis-bento-card:hover .almis-bento-media img {
+        transform: scale(1.06);
+    }
+    .almis-media-overlay {
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        background: rgba(7, 11, 20, 0.78);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(212, 175, 55, 0.28);
+        border-radius: 12px;
+        padding: 7px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .almis-live-pulse {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #22C55E;
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+        animation: almisPulse 1.8s infinite;
+        display: inline-block;
+    }
+    @@keyframes almisPulse {
+        0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.75); }
+        70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+    .almis-title-clamp {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        min-height: 2.85em;
+        line-height: 1.42;
+    }
+    .almis-mini-tile {
+        background: rgba(7, 11, 20, 0.72);
+        border: 1px solid rgba(212, 175, 55, 0.18);
+        border-radius: 14px;
+        padding: 10px 12px;
+    }
+    .almis-cta-pill {
+        background: linear-gradient(90deg, #BF953F 0%, #FCF6BA 45%, #D4AF37 100%);
+        background-size: 180% auto;
+        color: #070B14 !important;
+        font-weight: 800;
+        border: none;
+        border-radius: 16px;
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        transition: all 0.25s ease;
+    }
+    .almis-cta-pill:hover {
+        background-position: right center;
+        box-shadow: 0 8px 24px rgba(212, 175, 55, 0.45);
+        color: #000000 !important;
+    }
+    .almis-cta-arrow {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: rgba(7, 11, 20, 0.16);
+        display: grid;
+        place-items: center;
+        transition: transform 0.25s ease;
+    }
+    .almis-cta-pill:hover .almis-cta-arrow {
+        transform: translateX(3px);
+    }
+    .almis-list-row {
+        background: rgba(14, 22, 38, 0.9);
+        border: 1px solid rgba(212, 175, 55, 0.22);
+        border-radius: 20px;
+        padding: 14px 18px;
+        transition: all 0.22s ease;
+    }
+    .almis-list-row:hover {
+        border-color: rgba(250, 204, 21, 0.6);
+        transform: translateX(4px);
+        background: rgba(19, 30, 51, 0.96);
+    }
+</style>
+
+<div class="py-3">
+    <!-- BENTO HERO ROW (PHONG CÁCH V22 + MÀU DARK LUXURY GOLD) -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+            <div class="v22-card h-100 p-4 p-md-5 position-relative overflow-hidden"
+                 style="background: linear-gradient(135deg, #090E1A 0%, #131E33 55%, #070B14 100%) !important;">
+                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3"
+                     style="background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.35); color: #FBF5B7; font-size: 0.78rem; font-weight: 800;">
+                    <i class="bi bi-building-check text-warning"></i> HỆ THỐNG THÔNG TIN QUẢN TRỊ TÀI SẢN &amp; ĐẤU THẦU DOANH NGHIỆP
+                </div>
+
+                <h1 class="display-6 fw-bold mb-3 text-gold" style="font-weight: 900; line-height: 1.25;">
+                    Quản Lý Đấu Thầu &amp; Thanh Lý Tài Sản Minh Bạch
+                </h1>
+
+                <p class="mb-4" style="color: #CBD5E1; font-size: 1rem; line-height: 1.6; max-width: 680px;">
+                    Số hóa trọn vẹn quy trình: lập hồ sơ xuất xứ (cà vẹt, hóa đơn VAT, kiểm định) → Hội đồng thẩm định 2 cấp → đấu giá trực tuyến thời gian thực <strong class="text-white">SignalR</strong> kết hợp phát live trực tiếp → xếp hạng năng lực đối tác <strong class="text-warning">1 – 7 ⭐</strong>.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3">
+                    <a asp-action="Create" class="btn gold-shimmer-btn rounded-pill px-4 py-3 d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-file-earmark-plus fs-5"></i> Lập Đề Xuất Thanh Lý Tài Sản
+                    </a>
+
+                    @if (isAdminOrMod)
+                    {
+                        <a asp-action="AdminApprovals" class="btn btn-outline-warning rounded-pill px-4 py-3 fw-bold d-inline-flex align-items-center gap-2"
+                           style="border-color: rgba(212, 175, 55, 0.55); color: #FBF5B7;">
+                            <i class="bi bi-shield-lock-fill fs-5"></i> Hội Đồng Thẩm Duyệt &amp; Phân Quyền
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT BENTO STATS PANEL -->
+        <div class="col-lg-4">
+            <div class="v22-card h-100 p-4 d-flex flex-column justify-content-between"
+                 style="background: linear-gradient(155deg, #131E33 0%, #090E18 100%) !important;">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-bold text-uppercase" style="color: #FDE047; letter-spacing: 0.5px;">
+                            <i class="bi bi-award-fill text-warning me-1"></i> Năng Lực Đối Tác
+                        </span>
+                        <span class="badge rounded-pill px-2 py-1" style="background: rgba(212, 175, 55, 0.16); color: #FDE047; border: 1px solid rgba(212, 175, 55, 0.35); font-size: 0.72rem;">Thang 1–7⭐</span>
                     </div>
 
-                    <h1 class="display-5 fw-extrabold mb-3 text-gold" style="font-weight: 800; line-height: 1.25;">
-                        Quản Lý Đấu Thầu & Thanh Lý Tài Sản
-                    </h1>
-                    
-                    <p class="lead mb-4" style="font-size: 1.05rem; color: #CBD5E1;">
-                        Phân hệ số hóa quy trình lập hồ sơ danh mục tài sản, kiểm soát chứng từ xuất xứ nội bộ và tổ chức đấu giá thanh lý minh bạch theo đúng quy chế quản trị tài sản doanh nghiệp. Đánh giá và xếp hạng năng lực đối tác dự thầu theo Điểm Tín Nhiệm <strong class="text-warning">1 - 7 ⭐</strong>.
-                    </p>
+                    <div class="d-flex align-items-baseline gap-2 my-1">
+                        <span class="display-4 fw-bold text-gold" style="font-weight: 900;">@myScore</span>
+                        <span class="fs-4 fw-bold text-warning">/ 7 ⭐</span>
+                    </div>
 
-                    <div class="d-flex flex-wrap gap-3">
-                        <a asp-action="Create" class="btn gold-shimmer-btn px-4 py-3 rounded-pill fs-6 d-inline-flex align-items-center gap-2">
-                            <i class="bi bi-file-earmark-plus fs-5"></i> Lập Đề Xuất Thanh Lý Tài Sản
-                        </a>
-
-                        @* CHỈ HIỂN THỊ NÚT ADMIN KHI ĐÃ ĐĂNG NHẬP VÀ CÓ QUYỀN ADMIN / MODERATOR *@
-                        @if (isAdminOrMod)
-                        {
-                            <a asp-action="AdminApprovals" class="btn btn-outline-warning rounded-pill px-4 py-3 fw-bold d-inline-flex align-items-center gap-2" 
-                               style="border-color: rgba(212, 175, 55, 0.5); color: #FBF5B7;">
-                                <i class="bi bi-shield-lock-fill fs-5"></i> Hội Đồng Thẩm Duyệt & Phân Quyền
-                            </a>
-                        }
+                    <div class="progress rounded-pill mb-2" style="height: 8px; background: rgba(255, 255, 255, 0.08);">
+                        <div class="progress-bar rounded-pill" role="progressbar" style="width: @scorePercent%; background: linear-gradient(90deg, #FDE047, #D4AF37);"></div>
+                    </div>
+                    <div class="small mb-3" style="color: #CBD5E1;">
+                        Đủ quyền tham gia các gói tài sản yêu cầu tối đa <strong class="text-warning">@myScore/7 ⭐</strong>.
                     </div>
                 </div>
 
-                <!-- THẺ ĐIỂM TÍN NHIỆM HIỆN ĐẠI -->
-                <div class="col-lg-4 text-center mt-4 mt-lg-0">
-                    <div class="p-4 rounded-4 position-relative overflow-hidden" 
-                         style="background: linear-gradient(145deg, #131E33 0%, #090E18 100%); border: 1.5px solid rgba(212, 175, 55, 0.45); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);">
-                        
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="small fw-bold text-uppercase" style="color: #FDE047 !important;"><i class="bi bi-award me-1"></i>HỒ SƠ NĂNG LỰC ĐỐI TÁC</span>
-                            <i class="bi bi-shield-shaded fs-4 text-warning"></i>
-                        </div>
-
-                        <!-- Số điểm óng ánh chuẩn tiếng Việt -->
-                        <div class="display-3 fw-bold my-1 text-gold" style="font-weight: 800; text-shadow: 0 0 20px rgba(212, 175, 55, 0.5);">
-                            @myScore<small class="fs-4 text-warning">/7 ⭐</small>
-                        </div>
-                        
-                        <div class="fw-bold mt-2 text-white">ĐIỂM TÍN NHIỆM DOANH NGHIỆP</div>
-                        
-                        <div class="small mt-2 pt-2 border-top border-secondary border-opacity-50" style="color: #CBD5E1;">
-                            <i class="bi bi-check-circle-fill text-warning me-1"></i>Đủ quyền tham gia đấu thầu các gói tài sản từ @myScore sao trở xuống.
-                        </div>
+                <div class="p-3 rounded-4 d-flex flex-column gap-2" style="background: rgba(7, 11, 20, 0.7); border: 1px solid rgba(212, 175, 55, 0.22);">
+                    <div class="d-flex justify-content-between align-items-center small">
+                        <span style="color: #CBD5E1;"><i class="bi bi-broadcast text-danger me-2"></i>Phiên đang mở thầu</span>
+                        <strong class="badge rounded-pill bg-success px-2">@totalActive</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center small">
+                        <span style="color: #CBD5E1;"><i class="bi bi-truck text-warning me-2"></i>Xe công vụ &amp; Vận tải</span>
+                        <strong class="text-white">@totalVehicles</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center small">
+                        <span style="color: #CBD5E1;"><i class="bi bi-laptop text-info me-2"></i>CNTT &amp; Thiết bị khác</span>
+                        <strong class="text-white">@totalOthers</strong>
                     </div>
                 </div>
             </div>
@@ -70,134 +266,341 @@
     </div>
 
     <!-- THANH TÌM KIẾM & BỘ LỌC DANH MỤC -->
-    <form asp-action="Index" method="get" class="row g-3 align-items-center mb-3">
-        <input type="hidden" name="danhMuc" value="@ViewBag.CurrentDanhMuc" />
-        <div class="col-md-6">
-            <div class="input-group input-group-lg shadow-sm">
-                <span class="input-group-text border-0" style="background: #131E33; color: #FBF5B7;"><i class="bi bi-search"></i></span>
-                <input type="text" name="tuKhoa" value="@ViewBag.TuKhoa" class="form-control border-0 text-white"
-                       style="background: #131E33;" placeholder="Tìm kiếm tên tài sản, mã xe, thiết bị thanh lý..." />
-                <button type="submit" class="btn gold-shimmer-btn px-4">Tìm Kiếm</button>
+    <div class="v22-card v22-card-static p-3 p-md-4 mb-4">
+        <form asp-action="Index" method="get" class="row g-3 align-items-center mb-3">
+            <input type="hidden" name="danhMuc" value="@ViewBag.CurrentDanhMuc" />
+            <div class="col-md-6">
+                <div class="input-group input-group-lg rounded-pill overflow-hidden border" style="border-color: rgba(212, 175, 55, 0.28) !important; background: #070B14;">
+                    <span class="input-group-text border-0 bg-transparent text-warning ps-4"><i class="bi bi-search"></i></span>
+                    <input type="text" name="tuKhoa" value="@ViewBag.TuKhoa" class="form-control border-0 bg-transparent text-white"
+                           placeholder="Tìm kiếm tên tài sản, mã xe, thiết bị thanh lý..." />
+                    <button type="submit" class="btn gold-shimmer-btn px-4 rounded-pill m-1">Tìm Kiếm</button>
+                </div>
             </div>
-        </div>
-        <div class="col-md-3">
-            <select name="hinhThuc" class="form-select form-select-lg border-0 text-white" style="background: #131E33;" onchange="this.form.submit()">
-                <option value="ALL" selected="@(ViewBag.CurrentHinhThuc == "ALL")">Tất cả phiên đã duyệt</option>
-                <option value="DANG_DIEN_RA" selected="@(ViewBag.CurrentHinhThuc == "DANG_DIEN_RA")">Đang diễn ra (Còn hạn trả giá)</option>
-                <option value="HEN_GIO" selected="@(ViewBag.CurrentHinhThuc == "HEN_GIO")">Đấu giá hẹn giờ công khai</option>
-                <option value="TRUC_TIEP" selected="@(ViewBag.CurrentHinhThuc == "TRUC_TIEP")">Đấu giá trực tiếp (Live)</option>
-            </select>
-        </div>
-        <div class="col-md-3 text-md-end small fw-semibold" style="color: #CBD5E1;">
-            <i class="bi bi-check2-circle text-warning me-1"></i>Đang hiển thị <strong class="text-white">@Model.Count()</strong> hồ sơ đã duyệt
-        </div>
-    </form>
+            <div class="col-md-3">
+                <select name="hinhThuc" class="form-select form-select-lg rounded-pill border text-white"
+                        style="background: #070B14; border-color: rgba(212, 175, 55, 0.28) !important;" onchange="this.form.submit()">
+                    <option value="ALL" selected="@(ViewBag.CurrentHinhThuc == "ALL")">Tất cả phiên đã duyệt</option>
+                    <option value="DANG_DIEN_RA" selected="@(ViewBag.CurrentHinhThuc == "DANG_DIEN_RA")">Đang diễn ra (Còn hạn trả giá)</option>
+                    <option value="HEN_GIO" selected="@(ViewBag.CurrentHinhThuc == "HEN_GIO")">Đấu giá hẹn giờ công khai</option>
+                    <option value="TRUC_TIEP" selected="@(ViewBag.CurrentHinhThuc == "TRUC_TIEP")">Đấu giá trực tiếp (Live)</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-center justify-content-md-end gap-2">
+                <div class="almis-view-switch" role="group" aria-label="Chế độ hiển thị">
+                    <button type="button" id="btnViewGrid" class="almis-view-btn active" onclick="setAlmisCatalogView('grid')">
+                        <i class="bi bi-grid-1x2-fill me-1"></i> Bento
+                    </button>
+                    <button type="button" id="btnViewList" class="almis-view-btn" onclick="setAlmisCatalogView('list')">
+                        <i class="bi bi-list-ul me-1"></i> Bảng
+                    </button>
+                </div>
+            </div>
+        </form>
 
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-        <div class="btn-group flex-wrap rounded-pill p-1 shadow-sm" style="background: rgba(19, 30, 51, 0.9); border: 1px solid rgba(212, 175, 55, 0.25);" role="group">
-            <a asp-action="Index" asp-route-danhMuc="ALL" asp-route-tuKhoa="@ViewBag.TuKhoa" asp-route-hinhThuc="@ViewBag.CurrentHinhThuc"
-               class="btn rounded-pill px-4 fw-bold @(ViewBag.CurrentDanhMuc == "ALL" ? "gold-shimmer-btn" : "btn-link text-white text-decoration-none")">
-               Tất Cả
-            </a>
-            <a asp-action="Index" asp-route-danhMuc="XE_CO" asp-route-tuKhoa="@ViewBag.TuKhoa" asp-route-hinhThuc="@ViewBag.CurrentHinhThuc"
-               class="btn rounded-pill px-4 fw-bold @(ViewBag.CurrentDanhMuc == "XE_CO" ? "gold-shimmer-btn" : "btn-link text-white text-decoration-none")">
-               🚗 Xe Công Vụ & Vận Tải
-            </a>
-            <a asp-action="Index" asp-route-danhMuc="CONG_NGHE" asp-route-tuKhoa="@ViewBag.TuKhoa" asp-route-hinhThuc="@ViewBag.CurrentHinhThuc"
-               class="btn rounded-pill px-4 fw-bold @(ViewBag.CurrentDanhMuc == "CONG_NGHE" ? "gold-shimmer-btn" : "btn-link text-white text-decoration-none")">
-               💻 Thiết Bị CNTT & Văn Phòng
-            </a>
-            <a asp-action="Index" asp-route-danhMuc="KHAC" asp-route-tuKhoa="@ViewBag.TuKhoa" asp-route-hinhThuc="@ViewBag.CurrentHinhThuc"
-               class="btn rounded-pill px-4 fw-bold @(ViewBag.CurrentDanhMuc == "KHAC" || ViewBag.CurrentDanhMuc == "DO_SUU_TAM_LUU_NIEM" ? "gold-shimmer-btn" : "btn-link text-white text-decoration-none")">
-               ⚙️ Máy Móc & Tài Sản Khác
-            </a>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a asp-action="Index" asp-route-danhMuc="ALL" asp-route-tuKhoa="@ViewBag.TuKhoa" asp-route-hinhThuc="@ViewBag.CurrentHinhThuc"
+                   class="btn btn-sm rounded-pill px-4 py-2 fw-bold @(ViewBag.CurrentDanhMuc == "ALL" ? "gold-shimmer-btn" : "btn-outline-light")">
+                   Tất Cả
+                </a>
+                <a asp-action="Index" asp-route-danhMuc="XE_CO" asp-route-tuKhoa="@ViewBag.TuKhoa" asp-route-hinhThuc="@ViewBag.CurrentHinhThuc"
+                   class="btn btn-sm rounded-pill px-4 py-2 fw-bold @(ViewBag.CurrentDanhMuc == "XE_CO" ? "gold-shimmer-btn" : "btn-outline-light")">
+                   🚗 Xe Công Vụ &amp; Vận Tải
+                </a>
+                <a asp-action="Index" asp-route-danhMuc="CONG_NGHE" asp-route-tuKhoa="@ViewBag.TuKhoa" asp-route-hinhThuc="@ViewBag.CurrentHinhThuc"
+                   class="btn btn-sm rounded-pill px-4 py-2 fw-bold @(ViewBag.CurrentDanhMuc == "CONG_NGHE" ? "gold-shimmer-btn" : "btn-outline-light")">
+                   💻 Thiết Bị CNTT &amp; Văn Phòng
+                </a>
+                <a asp-action="Index" asp-route-danhMuc="KHAC" asp-route-tuKhoa="@ViewBag.TuKhoa" asp-route-hinhThuc="@ViewBag.CurrentHinhThuc"
+                   class="btn btn-sm rounded-pill px-4 py-2 fw-bold @(ViewBag.CurrentDanhMuc == "KHAC" || ViewBag.CurrentDanhMuc == "DO_SUU_TAM_LUU_NIEM" ? "gold-shimmer-btn" : "btn-outline-light")">
+                   ⚙️ Máy Móc &amp; Tài Sản Khác
+                </a>
+            </div>
+            <div class="small fw-semibold" style="color: #CBD5E1;">
+                <i class="bi bi-check2-circle text-warning me-1"></i>Đang hiển thị <strong class="text-white">@totalShown</strong> hồ sơ đã duyệt
+            </div>
         </div>
     </div>
 
-    <!-- DANH SÁCH THẺ SẢN PHẨM -->
-    @if (!Model.Any())
+    <!-- DANH SÁCH THẺ SẢN PHẨM BENTO HIỆN ĐẠI -->
+    @if (!itemsList.Any())
     {
-        <div class="card card-luxury text-center py-5 rounded-4">
-            <i class="bi bi-inbox fs-1 text-warning mb-2" style="opacity: 0.5;"></i>
+        <div class="v22-card text-center py-5">
+            <i class="bi bi-inbox fs-1 text-warning mb-2" style="opacity: 0.55;"></i>
             <h4 class="text-gold mt-2 fw-bold">Chưa Có Phiên Nào Phù Hợp</h4>
-            <p class="text-muted">Các hồ sơ đang được hội đồng Admin thẩm duyệt. Hãy là người đầu tiên tạo phiên mới!</p>
+            <p class="text-muted">Các hồ sơ đang được Hội đồng thẩm định rà soát hoặc chưa khớp từ khóa tìm kiếm.</p>
             <div class="mt-2">
-                <a asp-action="Create" class="btn gold-shimmer-btn px-4 py-2 rounded-pill">Đăng Phiên Ngay</a>
+                <a asp-action="Create" class="btn gold-shimmer-btn px-4 py-2 rounded-pill">Lập Đề Xuất Mới</a>
             </div>
         </div>
     }
     else
     {
-        <div class="row g-4">
-            @foreach (var item in Model)
+        <!-- CHẾ ĐỘ 1: BENTO ASYMMETRIC GRID -->
+        <div id="almisGridView" class="row g-4">
+            @for (int idx = 0; idx < itemsList.Count; idx++)
             {
+                var item = itemsList[idx];
                 bool duDieuKien = (myScore >= item.DiemTinNhiemYeuCau);
-                <div class="col-md-6 col-lg-4">
-                    <div class="card card-luxury h-100 overflow-hidden position-relative">
-                        
-                        <!-- Badge yêu cầu điểm tín nhiệm -->
-                        <div class="position-absolute top-0 start-0 m-3 z-2">
-                            <span class="badge @(item.DiemTinNhiemYeuCau >= 6 ? "badge-gold" : "badge-gold-outline") px-3 py-2 rounded-pill">
-                                <i class="bi bi-award-fill text-warning me-1"></i> Yêu cầu: @item.DiemTinNhiemYeuCau/7 ⭐
-                            </span>
-                        </div>
+                bool isLive = item.TrangThai == "DANG_DIEN_RA" && item.ThoiDiemKetThuc > DateTime.UtcNow;
+                bool isSpotlight = useSpotlight && idx == 0;
+                string catName = FormatCategory(item.DanhMuc);
+                string catIcon = CategoryIcon(item.DanhMuc);
+                string timeLabel = FormatTimeLeft(item.ThoiDiemKetThuc, isLive);
+                string imgUrl = string.IsNullOrWhiteSpace(item.HinhAnhDaiDien) ? fallbackSvg : item.HinhAnhDaiDien;
 
-                        <!-- Badge đã kiểm định nguồn gốc -->
-                        <div class="position-absolute top-0 end-0 m-3 z-2">
-                            <span class="badge px-3 py-2 rounded-pill" style="background: rgba(16, 185, 129, 0.9); color: white; font-weight: 700;">
-                                <i class="bi bi-shield-check me-1"></i> Đã Kiểm Định
-                            </span>
-                        </div>
+                if (isSpotlight)
+                {
+                    <!-- THẺ SPOTLIGHT NỔI BẬT (CHIẾM 2 CỘT ĐỂ CÂN HÀNG BENTO) -->
+                    <div class="@(totalShown == 1 ? "col-12" : "col-xl-8 col-lg-12")">
+                        <div class="almis-bento-card h-100 p-3 p-md-4 position-relative">
+                            <div class="row g-4 h-100 align-items-stretch">
+                                <div class="col-md-6">
+                                    <div class="almis-bento-media h-100" style="min-height: 265px;">
+                                        <img src="@imgUrl" onerror="this.onerror=null;this.src='@fallbackSvg';"
+                                             class="w-100 h-100 object-fit-cover" alt="@item.TieuDe" />
 
-                        <!-- Hình ảnh sản phẩm -->
-                        <div style="height: 230px; overflow: hidden; background: #070B14; position: relative;">
-                            <img src="@(string.IsNullOrEmpty(item.HinhAnhDaiDien) ? "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?w=600" : item.HinhAnhDaiDien)" 
-                                 class="card-img-top w-100 h-100 object-fit-cover" 
-                                 style="transition: transform 0.4s ease;"
-                                 onmouseover="this.style.transform='scale(1.05)'"
-                                 onmouseout="this.style.transform='scale(1)'"
-                                 alt="@item.TieuDe" />
-                            <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 60px; background: linear-gradient(to top, #131E33, transparent);"></div>
-                        </div>
+                                        <div class="position-absolute top-0 start-0 m-2">
+                                            <span class="badge badge-gold rounded-pill px-3 py-1" style="font-size: 0.72rem;">
+                                                <i class="bi bi-fire me-1"></i> PHIÊN TIÊU ĐIỂM #TS-@item.MaPhien
+                                            </span>
+                                        </div>
 
-                        <div class="card-body p-4 d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-center small mb-2">
-                                <span class="fw-semibold" style="color: #E2E8F0;"><i class="bi bi-tag-fill text-warning me-1"></i>@item.DanhMuc</span>
-                                <span class="badge bg-dark text-success border border-success border-opacity-50 px-2 py-1 fw-bold"><i class="bi bi-patch-check-fill me-1"></i>ĐÃ THẨM DUYỆT HỒ SƠ</span>
+                                        <div class="almis-media-overlay">
+                                            <div class="d-flex align-items-center gap-2 small fw-bold @(isLive ? "text-success" : "text-warning")">
+                                                @if (isLive)
+                                                {
+                                                    <span class="almis-live-pulse"></span>
+                                                    <span>Đang Mở Thầu • @timeLabel</span>
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-shield-check"></i>
+                                                    <span>Đã Kiểm Định • @timeLabel</span>
+                                                }
+                                            </div>
+                                            <span class="badge badge-gold-outline rounded-pill" style="font-size: 0.72rem;">
+                                                ⭐ @item.DiemTinNhiemYeuCau/7
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6 d-flex flex-column justify-content-between py-1">
+                                    <div>
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                            <span class="small fw-semibold text-gold-pure">
+                                                <i class="bi @catIcon me-1"></i>@catName
+                                            </span>
+                                            <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50 rounded-pill px-2 py-1" style="font-size: 0.7rem;">
+                                                <i class="bi bi-patch-check-fill me-1"></i>ĐÃ THẨM DUYỆT
+                                            </span>
+                                        </div>
+
+                                        <h4 class="fw-bold text-white mb-3 almis-title-clamp" title="@item.TieuDe">
+                                            @item.TieuDe
+                                        </h4>
+
+                                        <div class="row g-2 mb-3">
+                                            <div class="col-4">
+                                                <div class="almis-mini-tile text-center">
+                                                    <div class="text-muted" style="font-size: 0.68rem;">LƯỢT ĐẤU</div>
+                                                    <div class="fw-bold text-white">@item.TongLuotDau</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-4">
+                                                <div class="almis-mini-tile text-center">
+                                                    <div class="text-muted" style="font-size: 0.68rem;">BƯỚC GIÁ</div>
+                                                    <div class="fw-bold text-warning">+@((item.BuocGiaToiThieu >= 1000000 ? (item.BuocGiaToiThieu / 1000000M).ToString("0.##") + "Tr" : (item.BuocGiaToiThieu / 1000M).ToString("0.##") + "K"))</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-4">
+                                                <div class="almis-mini-tile text-center">
+                                                    <div class="text-muted" style="font-size: 0.68rem;">TÍN NHIỆM</div>
+                                                    <div class="fw-bold text-gold-pure">@item.DiemTinNhiemYeuCau/7⭐</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div class="d-flex justify-content-between align-items-baseline mb-3 pt-2" style="border-top: 1px dashed rgba(212, 175, 55, 0.25);">
+                                            <span class="text-muted small fw-bold text-uppercase">Giá hiện tại</span>
+                                            <span class="fs-3 fw-bold text-gold">
+                                                @item.GiaHienTai.ToString("N0") <small class="fs-6 text-gold-pure">VNĐ</small>
+                                            </span>
+                                        </div>
+
+                                        @if (!isAuthenticated)
+                                        {
+                                            <a asp-action="Room" asp-route-id="@item.MaPhien" class="almis-cta-pill text-decoration-none">
+                                                <span><i class="bi bi-lock-fill me-2"></i>Đăng Nhập Để Xem &amp; Đấu Giá</span>
+                                                <span class="almis-cta-arrow"><i class="bi bi-arrow-right"></i></span>
+                                            </a>
+                                        }
+                                        else if (duDieuKien)
+                                        {
+                                            <a asp-action="Room" asp-route-id="@item.MaPhien" class="almis-cta-pill text-decoration-none">
+                                                <span><i class="bi bi-hammer me-2"></i>Vào Phiên Đấu Giá</span>
+                                                <span class="almis-cta-arrow"><i class="bi bi-arrow-right"></i></span>
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <a asp-action="Room" asp-route-id="@item.MaPhien" class="btn btn-outline-secondary w-100 rounded-4 py-2 fw-semibold text-white-50">
+                                                <i class="bi bi-eye me-1"></i> Xem Chế Độ Quan Sát (Thiếu Điểm)
+                                            </a>
+                                        }
+                                    </div>
+                                </div>
                             </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <!-- THẺ BENTO HIỆN ĐẠI TIÊU CHUẨN -->
+                    <div class="@(totalShown == 2 ? "col-lg-6" : "col-md-6 col-xl-4")">
+                        <div class="almis-bento-card h-100 p-3 d-flex flex-column">
+                            <div class="almis-bento-media mb-3" style="height: 205px;">
+                                <img src="@imgUrl" onerror="this.onerror=null;this.src='@fallbackSvg';"
+                                     class="w-100 h-100 object-fit-cover" alt="@item.TieuDe" />
 
-                            <h5 class="fw-bold mb-3 text-white text-truncate-2" style="min-height: 48px; line-height: 1.4;">
-                                @item.TieuDe
-                            </h5>
-
-                            <!-- Khung giá mạ vàng sang trọng -->
-                            <div class="p-3 rounded-3 mb-3" style="background: rgba(7, 11, 20, 0.75); border: 1px solid rgba(212, 175, 55, 0.35);">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <span class="small text-uppercase fw-bold" style="color: #CBD5E1;">Giá Đang Trả Cao Nhất:</span>
-                                    <span class="fs-5 fw-bold text-gold">
-                                        @item.GiaHienTai.ToString("N0") <small class="fs-6 text-gold-pure">VNĐ</small>
+                                <div class="position-absolute top-0 start-0 m-2">
+                                    <span class="badge rounded-pill px-2 py-1" style="background: rgba(7, 11, 20, 0.8); color: #E2E8F0; border: 1px solid rgba(255,255,255,0.16); font-size: 0.7rem;">
+                                        #TS-@item.MaPhien
                                     </span>
                                 </div>
-                                <div class="d-flex justify-content-between align-items-center small pt-2 border-top border-secondary border-opacity-25" style="color: #CBD5E1;">
-                                    <span>Lượt trả giá: <strong class="text-white">@item.TongLuotDau</strong></span>
-                                    <span>Bước giá: <strong class="text-warning fw-bold">+@item.BuocGiaToiThieu.ToString("N0") đ</strong></span>
+
+                                <div class="almis-media-overlay">
+                                    <div class="d-flex align-items-center gap-2 small fw-bold @(isLive ? "text-success" : "text-warning")" style="font-size: 0.76rem;">
+                                        @if (isLive)
+                                        {
+                                            <span class="almis-live-pulse"></span>
+                                            <span>@timeLabel</span>
+                                        }
+                                        else
+                                        {
+                                            <i class="bi bi-shield-check"></i>
+                                            <span>@timeLabel</span>
+                                        }
+                                    </div>
+                                    <span class="badge @(item.DiemTinNhiemYeuCau >= 6 ? "badge-gold" : "badge-gold-outline") rounded-pill" style="font-size: 0.72rem;">
+                                        ⭐ @item.DiemTinNhiemYeuCau/7
+                                    </span>
                                 </div>
                             </div>
 
-                            <div class="mt-auto">
-                                @if (duDieuKien)
-                                {
-                                    <a asp-action="Room" asp-route-id="@item.MaPhien" class="btn gold-shimmer-btn w-100 rounded-pill py-2 text-uppercase fs-6">
-                                        <i class="bi bi-door-open-fill me-1"></i> Vào Phiên Đấu Giá
-                                    </a>
-                                }
-                                else
-                                {
-                                    <a asp-action="Room" asp-route-id="@item.MaPhien" class="btn btn-outline-secondary w-100 rounded-pill py-2" style="border-color: rgba(255,255,255,0.2); color: #94A3B8;">
-                                        <i class="bi bi-eye me-1"></i> Xem Chế Độ Khách (Thiếu Điểm)
-                                    </a>
-                                }
+                            <div class="px-1 d-flex flex-column flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                    <span class="small fw-semibold text-gold-pure text-truncate">
+                                        <i class="bi @catIcon me-1"></i>@catName
+                                    </span>
+                                    <span class="text-success flex-shrink-0" style="font-size: 0.74rem; font-weight: 700;">
+                                        <i class="bi bi-patch-check-fill me-1"></i>Đã duyệt
+                                    </span>
+                                </div>
+
+                                <h5 class="fw-bold text-white mb-3 almis-title-clamp" title="@item.TieuDe">
+                                    @item.TieuDe
+                                </h5>
+
+                                <div class="mt-auto">
+                                    <div class="d-flex justify-content-between align-items-end pb-3 mb-3" style="border-bottom: 1px dashed rgba(212, 175, 55, 0.22);">
+                                        <div>
+                                            <div class="text-muted text-uppercase fw-bold" style="font-size: 0.68rem;">Giá đang trả</div>
+                                            <div class="fs-5 fw-bold text-gold">
+                                                @item.GiaHienTai.ToString("N0") <small class="fs-6 text-gold-pure">VNĐ</small>
+                                            </div>
+                                        </div>
+                                        <div class="text-end small">
+                                            <div class="text-warning fw-bold">+@item.BuocGiaToiThieu.ToString("N0") đ</div>
+                                            <div class="text-muted" style="font-size: 0.74rem;">@item.TongLuotDau lượt trả</div>
+                                        </div>
+                                    </div>
+
+                                    @if (!isAuthenticated)
+                                    {
+                                        <a asp-action="Room" asp-route-id="@item.MaPhien" class="almis-cta-pill text-decoration-none">
+                                            <span><i class="bi bi-lock-fill me-2"></i>Đăng Nhập Để Xem &amp; Đấu Giá</span>
+                                            <span class="almis-cta-arrow"><i class="bi bi-arrow-right"></i></span>
+                                        </a>
+                                    }
+                                    else if (duDieuKien)
+                                    {
+                                        <a asp-action="Room" asp-route-id="@item.MaPhien" class="almis-cta-pill text-decoration-none">
+                                            <span><i class="bi bi-door-open-fill me-2"></i>Vào Phiên Đấu Giá</span>
+                                            <span class="almis-cta-arrow"><i class="bi bi-arrow-right"></i></span>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a asp-action="Room" asp-route-id="@item.MaPhien" class="btn btn-outline-secondary w-100 rounded-4 py-2 fw-semibold text-white-50">
+                                            <i class="bi bi-eye me-1"></i> Xem Chế Độ Quan Sát (Thiếu Điểm)
+                                        </a>
+                                    }
+                                </div>
                             </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+        <!-- CHẾ ĐỘ 2: DANH SÁCH DOANH NGHIỆP GỌN GÀNG -->
+        <div id="almisListView" class="d-none flex-column gap-3">
+            @foreach (var item in itemsList)
+            {
+                bool duDieuKien = (myScore >= item.DiemTinNhiemYeuCau);
+                bool isLive = item.TrangThai == "DANG_DIEN_RA" && item.ThoiDiemKetThuc > DateTime.UtcNow;
+                string catName = FormatCategory(item.DanhMuc);
+                string timeLabel = FormatTimeLeft(item.ThoiDiemKetThuc, isLive);
+                string imgUrl = string.IsNullOrWhiteSpace(item.HinhAnhDaiDien) ? fallbackSvg : item.HinhAnhDaiDien;
+
+                <div class="almis-list-row d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                    <div class="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
+                        <img src="@imgUrl" onerror="this.onerror=null;this.src='@fallbackSvg';"
+                             class="rounded-3 object-fit-cover flex-shrink-0 border border-warning border-opacity-25"
+                             style="width: 84px; height: 64px; background: #070B14;" alt="@item.TieuDe" />
+                        <div class="min-w-0">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                <span class="badge badge-gold-outline rounded-pill" style="font-size: 0.7rem;">#TS-@item.MaPhien</span>
+                                <span class="small text-gold-pure fw-semibold">@catName</span>
+                                <span class="small fw-bold @(isLive ? "text-success" : "text-warning")" style="font-size: 0.76rem;">
+                                    • @(isLive ? "Đang mở" : "Đã kiểm định") (@timeLabel)
+                                </span>
+                            </div>
+                            <h6 class="fw-bold text-white mb-0 text-truncate">@item.TieuDe</h6>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-4 justify-content-between justify-content-lg-end flex-shrink-0">
+                        <div>
+                            <div class="text-muted" style="font-size: 0.7rem;">GIÁ HIỆN TẠI</div>
+                            <div class="fw-bold text-gold fs-6">@item.GiaHienTai.ToString("N0") VNĐ</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">Bước +@item.BuocGiaToiThieu.ToString("N0") đ • @item.TongLuotDau lượt</div>
+                        </div>
+                        <span class="badge badge-gold-outline rounded-pill px-3 py-2">⭐ @item.DiemTinNhiemYeuCau/7</span>
+                        <div>
+                            @if (!isAuthenticated)
+                            {
+                                <a asp-action="Room" asp-route-id="@item.MaPhien" class="btn gold-shimmer-btn rounded-pill px-4 py-2 fw-bold btn-sm">
+                                    <i class="bi bi-lock-fill me-1"></i> Đăng Nhập Để Xem
+                                </a>
+                            }
+                            else if (duDieuKien)
+                            {
+                                <a asp-action="Room" asp-route-id="@item.MaPhien" class="btn gold-shimmer-btn rounded-pill px-4 py-2 fw-bold btn-sm">
+                                    <i class="bi bi-door-open-fill me-1"></i> Vào Phiên
+                                </a>
+                            }
+                            else
+                            {
+                                <a asp-action="Room" asp-route-id="@item.MaPhien" class="btn v22-btn-ghost rounded-pill px-3 py-2 btn-sm">
+                                    <i class="bi bi-eye me-1"></i> Quan Sát
+                                </a>
+                            }
                         </div>
                     </div>
                 </div>
@@ -205,3 +608,38 @@
         </div>
     }
 </div>
+
+@section Scripts {
+<script>
+    (function () {
+        const viewKey = 'almis_lobby_view_mode';
+        window.setAlmisCatalogView = function (mode) {
+            const grid = document.getElementById('almisGridView');
+            const list = document.getElementById('almisListView');
+            const btnGrid = document.getElementById('btnViewGrid');
+            const btnList = document.getElementById('btnViewList');
+            if (!grid || !list) return;
+
+            if (mode === 'list') {
+                grid.classList.add('d-none');
+                list.classList.remove('d-none');
+                list.classList.add('d-flex');
+                btnGrid?.classList.remove('active');
+                btnList?.classList.add('active');
+            } else {
+                list.classList.add('d-none');
+                list.classList.remove('d-flex');
+                grid.classList.remove('d-none');
+                btnList?.classList.remove('active');
+                btnGrid?.classList.add('active');
+            }
+            try { localStorage.setItem(viewKey, mode); } catch { }
+        };
+
+        try {
+            const saved = localStorage.getItem(viewKey);
+            if (saved === 'list') window.setAlmisCatalogView('list');
+        } catch { }
+    })();
+</script>
+}

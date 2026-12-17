@@ -1,0 +1,1348 @@
+@model string
+@{
+    // Model = initial mode: "login" | "register" | "forgot"
+    string initialMode = string.IsNullOrWhiteSpace(Model) ? "login" : Model.ToLowerInvariant();
+    string? returnUrl = ViewBag.ReturnUrl as string;
+    string? initialEmail = ViewBag.InitialEmail as string ?? "";
+    string? flashSuccess = TempData["SuccessMessage"] as string;
+    string? flashError = TempData["ErrorMessage"] as string;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(initialMode == "register" ? "Đăng Ký" : initialMode == "forgot" ? "Khôi Phục Mật Khẩu" : "Đăng Nhập") • ALMIS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --onyx: #070B14;
+            --surface: #0E1626;
+            --card-bg: rgba(14, 22, 38, 0.90);
+            --gold: #D4AF37;
+            --gold-bright: #FDE047;
+            --gold-amber: #F59E0B;
+            --gold-grad: linear-gradient(135deg, #FACC15 0%, #D4AF37 52%, #AA771C 100%);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--onyx);
+            background-image:
+                radial-gradient(circle at 22% 18%, rgba(212, 175, 55, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 78% 75%, rgba(245, 158, 11, 0.12) 0%, transparent 48%),
+                radial-gradient(circle at 50% 50%, #0E1626 0%, #050810 100%);
+            color: #F1F5F9;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Subtle luxury grid overlay */
+        .stage-grid {
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(212, 175, 55, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(212, 175, 55, 0.04) 1px, transparent 1px);
+            background-size: 46px 46px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .auth-topbar {
+            position: relative;
+            z-index: 10;
+            padding: 18px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .back-home-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: rgba(19, 30, 51, 0.85);
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            color: #FDE047;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.25s ease;
+        }
+        .back-home-pill:hover {
+            background: rgba(212, 175, 55, 0.18);
+            color: #FFFFFF;
+            transform: translateX(-2px);
+        }
+
+        .replay-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: rgba(19, 30, 51, 0.75);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            color: #CBD5E1;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .replay-btn:hover {
+            border-color: rgba(253, 224, 71, 0.55);
+            color: #FDE047;
+        }
+
+        /* MAIN THEATER STAGE */
+        .theater-wrap {
+            position: relative;
+            z-index: 5;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 20px 36px;
+        }
+
+        .auth-stage {
+            position: relative;
+            width: 100%;
+            max-width: 1020px;
+            min-height: 600px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 28px;
+        }
+
+        /* STAGE FLOOR */
+        .stage-floor {
+            position: absolute;
+            bottom: 0;
+            left: 5%;
+            right: 5%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.7), rgba(253, 224, 71, 0.9), rgba(212, 175, 55, 0.7), transparent);
+            box-shadow: 0 0 24px rgba(212, 175, 55, 0.55);
+        }
+
+        /* ACTOR AREA */
+        .actor-zone {
+            position: relative;
+            width: 240px;
+            height: 360px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .actor-mover {
+            position: relative;
+            width: 210px;
+            height: 320px;
+            transform: translateX(-340px);
+            opacity: 0;
+        }
+
+        .speech-bubble {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-45%) scale(0.85);
+            background: rgba(14, 22, 38, 0.95);
+            border: 1px solid rgba(212, 175, 55, 0.55);
+            color: #FDE047;
+            padding: 7px 14px;
+            border-radius: 16px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            white-space: nowrap;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+            opacity: 0;
+            transition: all 0.35s cubic-bezier(0.22, 1.28, 0.36, 1);
+            z-index: 6;
+        }
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 42%;
+            width: 10px;
+            height: 10px;
+            background: rgba(14, 22, 38, 0.95);
+            border-right: 1px solid rgba(212, 175, 55, 0.55);
+            border-bottom: 1px solid rgba(212, 175, 55, 0.55);
+            transform: rotate(45deg);
+        }
+        .auth-stage.phase-open .speech-bubble {
+            opacity: 1;
+            transform: translateX(-45%) scale(1);
+        }
+        .auth-stage.state-error .speech-bubble {
+            border-color: rgba(248, 113, 113, 0.85);
+            color: #FCA5A5;
+        }
+        .auth-stage.state-success .speech-bubble {
+            border-color: rgba(52, 211, 153, 0.85);
+            color: #6EE7B7;
+        }
+
+        /* DESK + FORM COLUMN */
+        .desk-column {
+            position: relative;
+            flex: 1;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: 2px;
+        }
+
+        /* Spotlight cone rising from the Auction Desk */
+        .desk-beam {
+            position: absolute;
+            bottom: 84px;
+            left: 50%;
+            transform: translateX(-50%) scaleY(0);
+            transform-origin: bottom center;
+            width: 96%;
+            height: 490px;
+            background: linear-gradient(to top, rgba(250, 204, 21, 0.30) 0%, rgba(212, 175, 55, 0.10) 45%, transparent 100%);
+            clip-path: polygon(22% 100%, 78% 100%, 100% 0%, 0% 0%);
+            pointer-events: none;
+            opacity: 0;
+            transition: transform 0.55s ease, opacity 0.5s ease;
+            z-index: 1;
+        }
+        .auth-stage.phase-open .desk-beam {
+            transform: translateX(-50%) scaleY(1);
+            opacity: 1;
+        }
+        .auth-stage.state-error .desk-beam {
+            background: linear-gradient(to top, rgba(239, 68, 68, 0.25) 0%, rgba(239, 68, 68, 0.08) 45%, transparent 100%);
+        }
+        .auth-stage.state-success .desk-beam {
+            background: linear-gradient(to top, rgba(16, 185, 129, 0.34) 0%, rgba(250, 204, 21, 0.16) 55%, transparent 100%);
+        }
+
+        /* THE UNFOLDING FORM CARD */
+        .auth-card-wrap {
+            position: relative;
+            z-index: 4;
+            width: 100%;
+            margin-bottom: 10px;
+            transform-origin: bottom center;
+            opacity: 0;
+            transform: translateY(42px) scaleY(0.08) scaleX(0.74);
+            pointer-events: none;
+        }
+        .auth-stage.phase-open .auth-card-wrap {
+            animation: unfoldFromDesk 0.65s cubic-bezier(0.22, 1.18, 0.36, 1) forwards;
+            pointer-events: auto;
+        }
+
+        .auth-glass-card {
+            position: relative;
+            background: var(--card-bg);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1.5px solid rgba(212, 175, 55, 0.45);
+            border-radius: 26px;
+            padding: 26px 28px 24px;
+            box-shadow:
+                0 25px 60px rgba(0, 0, 0, 0.72),
+                0 0 42px rgba(212, 175, 55, 0.18),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .auth-glass-card.shake-error {
+            animation: cardShakeError 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+            border-color: rgba(248, 113, 113, 0.75);
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), 0 0 36px rgba(239, 68, 68, 0.28);
+        }
+        .auth-glass-card.glow-success {
+            border-color: rgba(52, 211, 153, 0.85);
+            box-shadow: 0 25px 65px rgba(0, 0, 0, 0.75), 0 0 55px rgba(16, 185, 129, 0.38);
+            transform: scale(1.01);
+        }
+
+        /* FLOOR AUCTION PODIUM / DESK */
+        .floor-desk-wrap {
+            position: relative;
+            z-index: 3;
+            width: 300px;
+            height: 92px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            opacity: 0;
+            transform: translate(-150px, -28px) scale(0.75);
+        }
+        .desk-shockwave {
+            position: absolute;
+            bottom: 2px;
+            left: 50%;
+            width: 240px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid rgba(253, 224, 71, 0.85);
+            transform: translateX(-50%) scale(0.3);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* STAGE ANIMATION PHASES */
+        .auth-stage.phase-walk .actor-mover {
+            animation: actorWalkIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .auth-stage.phase-walk .carried-desk {
+            opacity: 1;
+        }
+        .auth-stage.phase-walk .svg-leg-l {
+            animation: legStrideA 0.26s ease-in-out infinite alternate;
+        }
+        .auth-stage.phase-walk .svg-leg-r {
+            animation: legStrideB 0.26s ease-in-out infinite alternate;
+        }
+        .auth-stage.phase-walk .svg-body-bob {
+            animation: bodyWalkBob 0.26s ease-in-out infinite alternate;
+        }
+
+        .auth-stage.phase-place .actor-mover,
+        .auth-stage.phase-open .actor-mover {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        .auth-stage.phase-place .actor-svg {
+            animation: actorBendPlace 0.42s ease-in-out forwards;
+        }
+        .auth-stage.phase-place .carried-desk,
+        .auth-stage.phase-open .carried-desk {
+            opacity: 0;
+            transition: opacity 0.12s ease;
+        }
+        .auth-stage.phase-place .floor-desk-wrap {
+            animation: deskDropFloor 0.42s cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
+        }
+        .auth-stage.phase-place .desk-shockwave {
+            animation: shockwavePulse 0.6s ease-out forwards;
+        }
+        .auth-stage.phase-open .floor-desk-wrap {
+            opacity: 1;
+            transform: translate(0, 0) scale(1);
+        }
+
+        /* REACTION STATES: ERROR vs SUCCESS */
+        .auth-stage.state-error .actor-svg {
+            animation: actorShakeHead 0.52s ease-in-out;
+        }
+        .auth-stage.state-error .mouth-happy,
+        .auth-stage.state-error .brow-happy { display: none; }
+        .auth-stage.state-error .mouth-shock,
+        .auth-stage.state-error .brow-error { display: block !important; }
+
+        .auth-stage.state-success .actor-svg {
+            animation: actorCelebrate 0.65s ease-out;
+        }
+        .auth-stage.state-success .arm-gavel-celebrate {
+            animation: gavelStrikeCelebrate 0.55s cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+        }
+        .auth-stage.state-success .desk-shockwave {
+            border-color: rgba(52, 211, 153, 0.95);
+            animation: shockwavePulse 0.75s ease-out forwards;
+        }
+
+        /* KEYFRAMES */
+        @@keyframes actorWalkIn {
+            0% { transform: translateX(-340px); opacity: 0; }
+            15% { opacity: 1; }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+        @@keyframes legStrideA {
+            from { transform: rotate(-16deg); }
+            to { transform: rotate(18deg); }
+        }
+        @@keyframes legStrideB {
+            from { transform: rotate(18deg); }
+            to { transform: rotate(-16deg); }
+        }
+        @@keyframes bodyWalkBob {
+            from { transform: translateY(0px); }
+            to { transform: translateY(-5px); }
+        }
+        @@keyframes actorBendPlace {
+            0% { transform: rotate(0deg) translateY(0); }
+            45% { transform: rotate(9deg) translateY(12px); }
+            100% { transform: rotate(0deg) translateY(0); }
+        }
+        @@keyframes deskDropFloor {
+            0% { opacity: 0; transform: translate(-155px, -32px) scale(0.55); }
+            55% { opacity: 1; transform: translate(0, 4px) scale(1.04); }
+            100% { opacity: 1; transform: translate(0, 0) scale(1); }
+        }
+        @@keyframes shockwavePulse {
+            0% { opacity: 0.9; transform: translateX(-50%) scale(0.35); }
+            100% { opacity: 0; transform: translateX(-50%) scale(1.45); }
+        }
+        @@keyframes unfoldFromDesk {
+            0% { opacity: 0; transform: translateY(55px) scaleY(0.06) scaleX(0.70); }
+            65% { opacity: 1; transform: translateY(-4px) scaleY(1.02) scaleX(1.01); }
+            100% { opacity: 1; transform: translateY(0) scaleY(1) scaleX(1); }
+        }
+        @@keyframes cardShakeError {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-9px); }
+            40% { transform: translateX(9px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        @@keyframes actorShakeHead {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            25% { transform: translateX(-7px) rotate(-5deg); }
+            50% { transform: translateX(7px) rotate(5deg); }
+            75% { transform: translateX(-4px) rotate(-3deg); }
+        }
+        @@keyframes actorCelebrate {
+            0% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            100% { transform: translateY(0); }
+        }
+        @@keyframes gavelStrikeCelebrate {
+            0% { transform: rotate(0deg); }
+            35% { transform: rotate(-55deg); }
+            75% { transform: rotate(18deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        /* TABS & FORM CONTROLS */
+        .auth-brand-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .brand-mark {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand-icon-box {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: var(--gold-grad);
+            color: #070B14;
+            display: grid;
+            place-items: center;
+            font-size: 1.15rem;
+            font-weight: 900;
+            box-shadow: 0 0 18px rgba(212, 175, 55, 0.45);
+        }
+        .brand-text {
+            font-weight: 900;
+            font-size: 1.15rem;
+            background: var(--gold-grad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.6px;
+        }
+
+        .auth-mode-pills {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+            padding: 5px;
+            border-radius: 14px;
+            background: rgba(7, 11, 20, 0.85);
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            margin-bottom: 18px;
+        }
+        .mode-pill {
+            border: none;
+            background: transparent;
+            color: #94A3B8;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 8px 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .mode-pill.active {
+            background: var(--gold-grad);
+            color: #070B14;
+            box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35);
+        }
+        .mode-pill:not(.active):hover {
+            color: #FDE047;
+        }
+
+        .almis-label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #CBD5E1;
+            margin-bottom: 6px;
+        }
+
+        .almis-input-group {
+            position: relative;
+            display: flex;
+            align-items: center;
+            background: rgba(7, 11, 20, 0.86);
+            border: 1.5px solid rgba(148, 163, 184, 0.26);
+            border-radius: 13px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            overflow: hidden;
+        }
+        .almis-input-group:focus-within {
+            border-color: var(--gold-bright);
+            box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.16);
+        }
+        .almis-input-icon {
+            padding: 0 12px 0 14px;
+            color: #D4AF37;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .almis-input {
+            width: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            color: #F8FAFC;
+            padding: 11px 14px 11px 0;
+            font-size: 0.94rem;
+            font-weight: 500;
+        }
+        .almis-input::placeholder {
+            color: #64748B;
+        }
+
+        /* ANIMATED PASSWORD FIELD */
+        .pw-field-box {
+            position: relative;
+            overflow: visible;
+        }
+        .pw-input-shell {
+            position: relative;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            min-height: 44px;
+            overflow: visible;
+        }
+        .pw-native-input {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            padding: 11px 40px 11px 0;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: transparent;
+            caret-color: transparent;
+        }
+        .pw-native-input.is-revealed {
+            color: #F8FAFC;
+            caret-color: #FDE047;
+        }
+        .pw-native-input::placeholder {
+            color: #64748B;
+        }
+
+        .pw-dots-stage {
+            position: absolute;
+            inset: 0;
+            right: 40px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            pointer-events: none;
+            overflow: visible;
+            z-index: 3;
+        }
+        .pw-dots-stage.hidden-dots {
+            opacity: 0;
+        }
+        .pw-placeholder-txt {
+            color: #64748B;
+            font-size: 0.9rem;
+            font-weight: 500;
+            pointer-events: none;
+        }
+        .pw-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #FEF08A, #F59E0B);
+            box-shadow: 0 0 8px rgba(250, 204, 21, 0.75);
+            flex-shrink: 0;
+            animation: dotPopIn 0.16s cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+        }
+        .pw-caret-bar {
+            width: 2px;
+            height: 18px;
+            background: #FDE047;
+            border-radius: 2px;
+            opacity: 0;
+        }
+        .almis-input-group:focus-within .pw-caret-bar {
+            animation: caretBlink 0.9s infinite;
+        }
+
+        .pw-dot.dropping {
+            background: radial-gradient(circle at 30% 30%, #FCA5A5, #EF4444);
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.9);
+            animation: pwDotSlideDrop 0.72s cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
+        }
+        .pw-dot.ascending {
+            background: radial-gradient(circle at 30% 30%, #A7F3D0, #10B981);
+            box-shadow: 0 0 14px rgba(16, 185, 129, 0.95);
+            animation: pwDotSuccessAscend 0.7s ease-out forwards;
+        }
+
+        .pw-eye-btn {
+            position: relative;
+            z-index: 4;
+            border: none;
+            background: transparent;
+            color: #94A3B8;
+            padding: 0 13px;
+            cursor: pointer;
+            font-size: 1.05rem;
+            transition: color 0.2s ease;
+        }
+        .pw-eye-btn:hover { color: #FDE047; }
+
+        /* Laser beam sweep like reference Image 1 */
+        .pw-laser-beam {
+            position: absolute;
+            top: -4px;
+            bottom: -4px;
+            left: -20px;
+            width: 34px;
+            background: linear-gradient(90deg, transparent, rgba(253, 224, 71, 0.75), rgba(251, 146, 60, 0.9), transparent);
+            transform: skewX(-24deg);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .pw-laser-beam.firing {
+            animation: laserBeamSweep 0.45s ease-out forwards;
+        }
+
+        @@keyframes dotPopIn {
+            0% { transform: scale(0.2); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @@keyframes caretBlink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+        @@keyframes pwDotSlideDrop {
+            0% { transform: translateY(0) translateX(0) scale(1); opacity: 1; }
+            25% { transform: translateY(6px) translateX(var(--drift, 4px)) scale(1.05); opacity: 1; }
+            100% { transform: translateY(58px) translateX(calc(var(--drift, 4px) * 2.2)) rotate(32deg) scale(0.3); opacity: 0; }
+        }
+        @@keyframes pwDotSuccessAscend {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            50% { transform: translateY(-14px) scale(1.25); opacity: 1; }
+            100% { transform: translateY(-40px) scale(0.2); opacity: 0; }
+        }
+        @@keyframes laserBeamSweep {
+            0% { left: -24px; opacity: 0.95; }
+            100% { left: calc(100% + 24px); opacity: 0; }
+        }
+
+        .auth-submit-btn {
+            width: 100%;
+            border: none;
+            border-radius: 14px;
+            padding: 13px 18px;
+            font-weight: 800;
+            font-size: 0.95rem;
+            letter-spacing: 0.4px;
+            background: var(--gold-grad);
+            color: #070B14;
+            box-shadow: 0 8px 24px rgba(212, 175, 55, 0.38);
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .auth-submit-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(250, 204, 21, 0.52);
+        }
+        .auth-submit-btn:disabled {
+            opacity: 0.75;
+            cursor: not-allowed;
+        }
+
+        .auth-feedback {
+            border-radius: 12px;
+            padding: 10px 13px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            margin-bottom: 14px;
+            display: none;
+        }
+        .auth-feedback.is-error {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(248, 113, 113, 0.45);
+            color: #FCA5A5;
+        }
+        .auth-feedback.is-success {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(52, 211, 153, 0.5);
+            color: #6EE7B7;
+        }
+
+        .auth-panel { display: none; }
+        .auth-panel.active { display: block; }
+
+        @@media (max-width: 820px) {
+            .auth-stage {
+                flex-direction: column;
+                align-items: center;
+                min-height: auto;
+                gap: 10px;
+            }
+            .actor-zone {
+                height: 200px;
+                width: 190px;
+            }
+            .actor-mover {
+                transform-origin: bottom center;
+                scale: 0.65;
+            }
+            .desk-column {
+                width: 100%;
+                max-width: 460px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="stage-grid"></div>
+
+    <div class="auth-topbar">
+        <a asp-controller="Auction" asp-action="Index" class="back-home-pill">
+            <i class="bi bi-arrow-left"></i> Về Sảnh Đấu Thầu ALMIS
+        </a>
+    </div>
+
+    <div class="theater-wrap">
+        <div id="authStage" class="auth-stage">
+            <div class="stage-floor"></div>
+
+            <!-- NHÂN VẬT BƯỚC RA ĐẶT BÀN ĐẤU GIÁ -->
+            <div class="actor-zone">
+                <div class="speech-bubble" id="actorSpeech">Mời bạn vào Sàn ALMIS!</div>
+
+                <div class="actor-mover">
+                    <svg class="actor-svg" viewBox="0 0 220 310" width="210" height="305" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="suitGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#1E293B" />
+                                <stop offset="100%" stop-color="#0B1120" />
+                            </linearGradient>
+                            <linearGradient id="goldTie" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#FEF08A" />
+                                <stop offset="100%" stop-color="#D4AF37" />
+                            </linearGradient>
+                            <linearGradient id="skinTone" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#F8D2B4" />
+                                <stop offset="100%" stop-color="#E4AC84" />
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Bóng đổ dưới chân -->
+                        <ellipse cx="95" cy="296" rx="46" ry="8" fill="#000000" opacity="0.45" />
+
+                        <g class="svg-body-bob">
+                            <!-- Chân trái & phải -->
+                            <g class="svg-leg-l" style="transform-origin: 82px 212px;">
+                                <rect x="70" y="212" width="18" height="74" rx="9" fill="#0F172A" />
+                                <rect x="66" y="280" width="30" height="14" rx="7" fill="#020617" />
+                            </g>
+                            <g class="svg-leg-r" style="transform-origin: 108px 212px;">
+                                <rect x="98" y="212" width="18" height="74" rx="9" fill="#1E293B" />
+                                <rect x="94" y="280" width="30" height="14" rx="7" fill="#020617" />
+                            </g>
+
+                            <!-- Thân áo Vest -->
+                            <rect x="60" y="114" width="70" height="106" rx="22" fill="url(#suitGrad)" stroke="rgba(212,175,55,0.4)" stroke-width="1.5" />
+                            <!-- Áo sơ mi & Cà vạt vàng -->
+                            <polygon points="84,116 106,116 95,152" fill="#F8FAFC" />
+                            <polygon points="92,120 98,120 100,174 95,184 90,174" fill="url(#goldTie)" />
+
+                            <!-- Tay trái giơ búa đấu giá -->
+                            <g class="arm-gavel-celebrate" style="transform-origin: 64px 132px;">
+                                <path d="M64 132 L38 164" stroke="#1E293B" stroke-width="16" stroke-linecap="round" />
+                                <circle cx="37" cy="166" r="8" fill="url(#skinTone)" />
+                                <!-- Búa gỗ vàng cầm tay -->
+                                <line x1="37" y1="166" x2="24" y2="140" stroke="#92400E" stroke-width="4.5" stroke-linecap="round" />
+                                <rect x="11" y="128" width="24" height="11" rx="4" transform="rotate(-24 11 128)" fill="url(#goldTie)" stroke="#78350F" stroke-width="1.5" />
+                            </g>
+
+                            <!-- Đầu & Biểu cảm -->
+                            <g>
+                                <rect x="87" y="96" width="16" height="20" rx="6" fill="#E4AC84" />
+                                <circle cx="95" cy="70" r="30" fill="url(#skinTone)" />
+                                <!-- Tóc lịch lãm -->
+                                <path d="M65 65 C65 36 125 36 125 65 C115 51 82 48 65 65 Z" fill="#0F172A" />
+                                <path d="M68 55 C82 38 112 40 121 54" stroke="#334155" stroke-width="2" fill="none" />
+                                <!-- Kính cận doanh nhân -->
+                                <rect x="75" y="64" width="16" height="11" rx="4" stroke="#D4AF37" stroke-width="2" fill="rgba(255,255,255,0.12)" />
+                                <rect x="99" y="64" width="16" height="11" rx="4" stroke="#D4AF37" stroke-width="2" fill="rgba(255,255,255,0.12)" />
+                                <line x1="91" y1="69" x2="99" y2="69" stroke="#D4AF37" stroke-width="2" />
+                                <!-- Mắt -->
+                                <circle cx="83" cy="69.5" r="2.3" fill="#0F172A" />
+                                <circle cx="107" cy="69.5" r="2.3" fill="#0F172A" />
+                                <!-- Lông mày vui / lo lắng -->
+                                <path class="brow-happy" d="M77 60 Q83 57 89 60 M101 60 Q107 57 113 60" stroke="#0F172A" stroke-width="2" stroke-linecap="round" />
+                                <path class="brow-error" style="display:none;" d="M77 57 L89 62 M113 57 L101 62" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" />
+                                <!-- Miệng vui / sốc khi sai mk -->
+                                <path class="mouth-happy" d="M87 82 Q95 89 103 82" stroke="#7C2D12" stroke-width="2.5" stroke-linecap="round" fill="none" />
+                                <ellipse class="mouth-shock" style="display:none;" cx="95" cy="84" rx="5" ry="6" fill="#7F1D1D" />
+                            </g>
+
+                            <!-- Tay phải & Bàn đấu giá đang xách (lúc bước ra) -->
+                            <g>
+                                <path d="M126 132 L152 162" stroke="#1E293B" stroke-width="16" stroke-linecap="round" />
+                                <circle cx="154" cy="164" r="8" fill="url(#skinTone)" />
+                                <!-- Chiếc Bàn/Bục Đấu Giá mini đang cầm -->
+                                <g class="carried-desk">
+                                    <rect x="136" y="168" width="66" height="46" rx="8" fill="#0E1626" stroke="#D4AF37" stroke-width="2" />
+                                    <rect x="131" y="163" width="76" height="10" rx="4" fill="url(#goldTie)" />
+                                    <text x="169" y="196" text-anchor="middle" fill="#FDE047" font-size="11" font-weight="800" font-family="Plus Jakarta Sans">ALMIS</text>
+                                </g>
+                            </g>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- CỘT CHÍNH: FORM BUNG LÊN TỪ BÀN ĐẤU GIÁ -->
+            <div class="desk-column">
+                <div class="desk-beam"></div>
+
+                <div class="auth-card-wrap">
+                    <div id="authGlassCard" class="auth-glass-card">
+                        <div class="auth-brand-row">
+                            <div class="brand-mark">
+                                <span class="brand-icon-box"><i class="bi bi-hammer"></i></span>
+                                <div>
+                                    <div class="brand-text">ALMIS PORTAL</div>
+                                    <div style="font-size: 0.72rem; color: #94A3B8;">Hệ thống Đấu thầu &amp; Thanh lý Tài sản</div>
+                                </div>
+                            </div>
+                            <span class="badge rounded-pill px-3 py-1" style="background: rgba(212, 175, 55, 0.16); color: #FDE047; border: 1px solid rgba(212, 175, 55, 0.35); font-size: 0.72rem;">
+                                <i class="bi bi-shield-check me-1"></i>Tín nhiệm 1–7⭐
+                            </span>
+                        </div>
+
+                        <div class="auth-mode-pills">
+                            <button type="button" class="mode-pill @(initialMode == "login" ? "active" : "")" data-mode="login" onclick="window.AlmisAuthStage.switchMode('login')">
+                                Đăng Nhập
+                            </button>
+                            <button type="button" class="mode-pill @(initialMode == "register" ? "active" : "")" data-mode="register" onclick="window.AlmisAuthStage.switchMode('register')">
+                                Đăng Ký
+                            </button>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(flashSuccess))
+                        {
+                            <div class="auth-feedback is-success mb-3">
+                                <i class="bi bi-check-circle-fill"></i>
+                                <span>@flashSuccess</span>
+                            </div>
+                        }
+                        @if (!string.IsNullOrEmpty(flashError))
+                        {
+                            <div class="auth-feedback is-error mb-3">
+                                <i class="bi bi-exclamation-triangle-fill"></i>
+                                <span>@flashError</span>
+                            </div>
+                        }
+
+                        <div id="authFeedbackBox" class="auth-feedback">
+                            <i class="bi bi-exclamation-triangle-fill" id="authFeedbackIcon"></i>
+                            <span id="authFeedbackMsg"></span>
+                        </div>
+
+                        <!-- TAB 1: ĐĂNG NHẬP -->
+                        <div id="panel-login" class="auth-panel @(initialMode == "login" ? "active" : "")">
+                            <form id="formLogin" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl" method="post" novalidate>
+                                @Html.AntiForgeryToken()
+
+                                <div class="mb-3">
+                                    <label class="almis-label" for="loginEmail">Email tài khoản</label>
+                                    <div class="almis-input-group">
+                                        <span class="almis-input-icon"><i class="bi bi-envelope"></i></span>
+                                        <input id="loginEmail" name="Email" type="email" value="@initialEmail" class="almis-input" placeholder="nhapemail@doanhnghiep.vn" autocomplete="username" required />
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="almis-label" for="loginPassword">Mật khẩu</label>
+                                    <div class="almis-input-group pw-field-box" id="loginPwBox">
+                                        <span class="almis-input-icon"><i class="bi bi-lock" id="loginLockIcon"></i></span>
+                                        <div class="pw-input-shell">
+                                            <div class="pw-dots-stage" id="loginDotsStage">
+                                                <span class="pw-placeholder-txt">••••••••</span>
+                                                <span class="pw-caret-bar"></span>
+                                            </div>
+                                            <input id="loginPassword" name="Password" type="password" class="pw-native-input" autocomplete="current-password" required />
+                                            <div class="pw-laser-beam" id="loginLaser"></div>
+                                        </div>
+                                        <button type="button" class="pw-eye-btn" title="Hiện / ẩn mật khẩu" onclick="window.AlmisAuthStage.togglePassword('loginPassword', 'loginDotsStage', 'loginLaser', this)">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-between align-items-center mb-3 small">
+                                    <label class="d-flex align-items-center gap-2 text-secondary m-0" style="cursor:pointer;">
+                                        <input type="checkbox" name="RememberMe" value="true" checked class="form-check-input m-0" />
+                                        <span style="color:#CBD5E1;">Ghi nhớ đăng nhập</span>
+                                    </label>
+                                    <button type="button" class="btn btn-link p-0 text-warning text-decoration-none fw-semibold small" onclick="window.AlmisAuthStage.switchMode('forgot')">
+                                        Quên mật khẩu?
+                                    </button>
+                                </div>
+
+                                <button type="submit" id="btnLoginSubmit" class="auth-submit-btn">
+                                    <i class="bi bi-box-arrow-in-right me-1"></i> ĐĂNG NHẬP HỆ THỐNG
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- TAB 2: ĐĂNG KÝ -->
+                        <div id="panel-register" class="auth-panel @(initialMode == "register" ? "active" : "")">
+                            <form id="formRegister" asp-controller="Account" asp-action="Register" method="post" novalidate>
+                                @Html.AntiForgeryToken()
+
+                                <div class="row g-2 mb-2">
+                                    <div class="col-sm-6">
+                                        <label class="almis-label" for="regHoVaTen">Họ và tên <span class="text-danger">*</span></label>
+                                        <div class="almis-input-group">
+                                            <span class="almis-input-icon"><i class="bi bi-person"></i></span>
+                                            <input id="regHoVaTen" name="HoVaTen" type="text" class="almis-input" placeholder="Nguyễn Văn An" required />
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label class="almis-label" for="regPhone">Số điện thoại <span class="text-danger">*</span></label>
+                                        <div class="almis-input-group">
+                                            <span class="almis-input-icon"><i class="bi bi-telephone"></i></span>
+                                            <input id="regPhone" name="SoDienThoai" type="tel" class="almis-input" placeholder="0901234567" required />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-2">
+                                    <label class="almis-label" for="regEmail">Địa chỉ Email <span class="text-danger">*</span></label>
+                                    <div class="almis-input-group">
+                                        <span class="almis-input-icon"><i class="bi bi-envelope"></i></span>
+                                        <input id="regEmail" name="Email" type="email" class="almis-input" placeholder="ten@gmail.com" required />
+                                    </div>
+                                </div>
+
+                                <div class="row g-2 mb-3">
+                                    <div class="col-sm-6">
+                                        <label class="almis-label" for="regPassword">Mật khẩu <span class="text-danger">*</span></label>
+                                        <div class="almis-input-group pw-field-box">
+                                            <span class="almis-input-icon"><i class="bi bi-lock"></i></span>
+                                            <div class="pw-input-shell">
+                                                <div class="pw-dots-stage" id="regDotsStage">
+                                                    <span class="pw-placeholder-txt">Tối thiểu 6 ký tự</span>
+                                                    <span class="pw-caret-bar"></span>
+                                                </div>
+                                                <input id="regPassword" name="Password" type="password" class="pw-native-input" required />
+                                                <div class="pw-laser-beam" id="regLaser"></div>
+                                            </div>
+                                            <button type="button" class="pw-eye-btn" onclick="window.AlmisAuthStage.togglePassword('regPassword', 'regDotsStage', 'regLaser', this)">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label class="almis-label" for="regConfirm">Nhập lại mật khẩu <span class="text-danger">*</span></label>
+                                        <div class="almis-input-group pw-field-box">
+                                            <span class="almis-input-icon"><i class="bi bi-shield-lock"></i></span>
+                                            <div class="pw-input-shell">
+                                                <div class="pw-dots-stage" id="regConfirmDotsStage">
+                                                    <span class="pw-placeholder-txt">Xác nhận lại</span>
+                                                    <span class="pw-caret-bar"></span>
+                                                </div>
+                                                <input id="regConfirm" name="ConfirmPassword" type="password" class="pw-native-input" required />
+                                                <div class="pw-laser-beam" id="regConfirmLaser"></div>
+                                            </div>
+                                            <button type="button" class="pw-eye-btn" onclick="window.AlmisAuthStage.togglePassword('regConfirm', 'regConfirmDotsStage', 'regConfirmLaser', this)">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="p-2 px-3 rounded-3 mb-3 small d-flex align-items-center gap-2" style="background: rgba(212, 175, 55, 0.1); border: 1px solid rgba(212, 175, 55, 0.25); color: #CBD5E1;">
+                                    <i class="bi bi-star-fill text-warning fs-5"></i>
+                                    <span>Khởi đầu <strong class="text-warning">5/7 ⭐ Tín Nhiệm</strong> — tham gia đấu giá &amp; nâng lên 7 ⭐ qua biên bản nghiệm thu bàn giao.</span>
+                                </div>
+
+                                <button type="submit" id="btnRegisterSubmit" class="auth-submit-btn">
+                                    <i class="bi bi-person-plus-fill me-1"></i> TẠO TÀI KHOẢN &amp; NHẬN OTP
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- TAB 3: QUÊN MẬT KHẨU -->
+                        <div id="panel-forgot" class="auth-panel @(initialMode == "forgot" ? "active" : "")">
+                            <form id="formForgot" asp-controller="Account" asp-action="ForgotPassword" method="post" novalidate>
+                                @Html.AntiForgeryToken()
+
+                                <p class="small mb-3" style="color: #CBD5E1;">
+                                    Nhập địa chỉ Email đã đăng ký trên sàn ALMIS. Hệ thống sẽ gửi mã OTP 6 chữ số để bạn đặt lại mật khẩu an toàn.
+                                </p>
+
+                                <div class="mb-3">
+                                    <label class="almis-label" for="forgotEmail">Email tài khoản</label>
+                                    <div class="almis-input-group">
+                                        <span class="almis-input-icon"><i class="bi bi-envelope-at"></i></span>
+                                        <input id="forgotEmail" name="Email" type="email" class="almis-input" placeholder="nhapemail@doanhnghiep.vn" required />
+                                    </div>
+                                </div>
+
+                                <button type="submit" id="btnForgotSubmit" class="auth-submit-btn mb-3">
+                                    <i class="bi bi-send-check me-1"></i> GỬI MÃ OTP KHÔI PHỤC
+                                </button>
+                                <div class="text-center">
+                                    <button type="button" class="btn btn-link p-0 text-warning text-decoration-none small fw-semibold" onclick="window.AlmisAuthStage.switchMode('login')">
+                                        <i class="bi bi-arrow-left me-1"></i> Quay lại Đăng nhập
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BÀN / BỤC ĐẤU GIÁ ALMIS ĐẶT TRÊN SÀN -->
+                <div class="floor-desk-wrap">
+                    <div class="desk-shockwave"></div>
+                    <svg viewBox="0 0 300 92" width="300" height="92" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="deskTopGrad" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0%" stop-color="#AA771C" />
+                                <stop offset="28%" stop-color="#FEF08A" />
+                                <stop offset="60%" stop-color="#D4AF37" />
+                                <stop offset="100%" stop-color="#9B7811" />
+                            </linearGradient>
+                            <linearGradient id="deskBodyGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#131E33" />
+                                <stop offset="100%" stop-color="#070B14" />
+                            </linearGradient>
+                        </defs>
+                        <!-- Mặt bàn đấu giá mạ vàng -->
+                        <rect x="16" y="14" width="268" height="14" rx="6" fill="url(#deskTopGrad)" />
+                        <!-- Thân bục đấu giá -->
+                        <path d="M34 28 L266 28 L254 84 L46 84 Z" fill="url(#deskBodyGrad)" stroke="rgba(212,175,55,0.65)" stroke-width="2" />
+                        <!-- Đế chân bục -->
+                        <rect x="26" y="80" width="248" height="10" rx="4" fill="#0B1120" stroke="#D4AF37" stroke-width="1.5" />
+                        <!-- Huy hiệu ALMIS giữa bàn -->
+                        <rect x="104" y="42" width="92" height="28" rx="7" fill="rgba(212,175,55,0.14)" stroke="rgba(253,224,71,0.65)" stroke-width="1.5" />
+                        <text x="150" y="60" text-anchor="middle" fill="#FDE047" font-size="13" font-weight="900" letter-spacing="2" font-family="Plus Jakarta Sans">ALMIS</text>
+                        <!-- Đế gỗ đặt búa nhỏ trên góc bàn -->
+                        <rect x="44" y="8" width="38" height="6" rx="3" fill="#92400E" stroke="#F59E0B" stroke-width="1" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const stage = document.getElementById('authStage');
+            const card = document.getElementById('authGlassCard');
+            const speech = document.getElementById('actorSpeech');
+            const feedbackBox = document.getElementById('authFeedbackBox');
+            const feedbackMsg = document.getElementById('authFeedbackMsg');
+            const feedbackIcon = document.getElementById('authFeedbackIcon');
+            let introTimers = [];
+
+            function clearTimers() {
+                introTimers.forEach(t => clearTimeout(t));
+                introTimers = [];
+            }
+
+            function playIntro() {
+                clearTimers();
+                stage.classList.remove('phase-walk', 'phase-place', 'phase-open', 'state-error', 'state-success');
+                speech.innerText = 'Đang mang bàn đấu giá ra...';
+                void stage.offsetWidth;
+
+                stage.classList.add('phase-walk');
+                introTimers.push(setTimeout(() => {
+                    stage.classList.remove('phase-walk');
+                    stage.classList.add('phase-place');
+                    speech.innerText = 'Đặt bàn chốt phiên!';
+                }, 900));
+
+                introTimers.push(setTimeout(() => {
+                    stage.classList.remove('phase-place');
+                    stage.classList.add('phase-open');
+                    speech.innerText = 'Mời bạn xác thực vào Sàn ALMIS!';
+                }, 1300));
+            }
+
+            function showFeedback(isSuccess, message) {
+                feedbackBox.className = 'auth-feedback ' + (isSuccess ? 'is-success' : 'is-error');
+                feedbackIcon.className = isSuccess ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-triangle-fill';
+                feedbackMsg.innerText = message;
+            }
+
+            function hideFeedback() {
+                feedbackBox.className = 'auth-feedback';
+                feedbackMsg.innerText = '';
+            }
+
+            function syncPasswordDots(inputId, stageId, placeholderText) {
+                const input = document.getElementById(inputId);
+                const dotsStage = document.getElementById(stageId);
+                if (!input || !dotsStage) return;
+
+                const val = input.value || '';
+                const maxDots = inputId === 'loginPassword' ? 18 : 10;
+                const targetCount = Math.min(val.length, maxDots);
+                const existing = dotsStage.querySelectorAll('.pw-dot:not(.dropping):not(.ascending)').length;
+                if (existing === targetCount && targetCount > 0) return;
+
+                let html = '';
+                if (val.length === 0) {
+                    html = '<span class="pw-placeholder-txt">' + placeholderText + '</span>';
+                } else {
+                    for (let i = 0; i < targetCount; i++) {
+                        html += '<span class="pw-dot"></span>';
+                    }
+                }
+                html += '<span class="pw-caret-bar"></span>';
+                dotsStage.innerHTML = html;
+            }
+
+            function bindPasswordField(inputId, stageId, placeholderText) {
+                const input = document.getElementById(inputId);
+                if (!input) return;
+                input.addEventListener('input', () => {
+                    stage.classList.remove('state-error');
+                    card.classList.remove('shake-error');
+                    syncPasswordDots(inputId, stageId, placeholderText);
+                });
+                syncPasswordDots(inputId, stageId, placeholderText);
+            }
+
+            function dropPasswordDots(inputId, stageId, placeholderText) {
+                const input = document.getElementById(inputId);
+                const dotsStage = document.getElementById(stageId);
+                if (!input || !dotsStage) return;
+
+                // Bảo đảm hiện lại chấm nếu người dùng đang bật mắt xem chữ
+                input.type = 'password';
+                input.classList.remove('is-revealed');
+                dotsStage.classList.remove('hidden-dots');
+                const eyeIcon = dotsStage.closest('.almis-input-group')?.querySelector('.pw-eye-btn i');
+                if (eyeIcon) eyeIcon.className = 'bi bi-eye';
+
+                let dots = dotsStage.querySelectorAll('.pw-dot');
+                if (dots.length === 0) {
+                    let temp = '';
+                    for (let i = 0; i < 6; i++) temp += '<span class="pw-dot"></span>';
+                    dotsStage.innerHTML = temp;
+                    dots = dotsStage.querySelectorAll('.pw-dot');
+                }
+
+                dots.forEach((dot, idx) => {
+                    const drift = ((idx % 2 === 0 ? 1 : -1) * (4 + (idx % 3) * 3)) + 'px';
+                    dot.style.setProperty('--drift', drift);
+                    dot.style.animationDelay = (idx * 35) + 'ms';
+                    dot.classList.add('dropping');
+                });
+
+                setTimeout(() => {
+                    input.value = '';
+                    syncPasswordDots(inputId, stageId, placeholderText);
+                }, 760);
+            }
+
+            function ascendPasswordDots(stageId) {
+                const dotsStage = document.getElementById(stageId);
+                if (!dotsStage) return;
+                const dots = dotsStage.querySelectorAll('.pw-dot');
+                dots.forEach((dot, idx) => {
+                    dot.style.animationDelay = (idx * 25) + 'ms';
+                    dot.classList.add('ascending');
+                });
+            }
+
+            function triggerErrorReaction(msg, pwTargets) {
+                stage.classList.remove('state-success');
+                stage.classList.add('state-error');
+                card.classList.remove('shake-error');
+                void card.offsetWidth;
+                card.classList.add('shake-error');
+                speech.innerText = 'Úi! Kiểm tra lại thông tin nhé!';
+                showFeedback(false, msg);
+
+                pwTargets.forEach(t => dropPasswordDots(t.inputId, t.stageId, t.placeholder));
+            }
+
+            function triggerSuccessReaction(msg, redirectUrl, pwStageId) {
+                stage.classList.remove('state-error');
+                stage.classList.add('state-success');
+                card.classList.add('glow-success');
+                speech.innerText = 'Gõ búa chốt! Đang mở sàn...';
+                showFeedback(true, msg);
+
+                if (pwStageId) ascendPasswordDots(pwStageId);
+                const lockIcon = document.getElementById('loginLockIcon');
+                if (lockIcon) lockIcon.className = 'bi bi-unlock-fill text-success';
+
+                setTimeout(() => {
+                    window.location.href = redirectUrl || '/Auction';
+                }, 1100);
+            }
+
+            async function submitAjaxForm(form, btn, options) {
+                const originalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xác thực...';
+                hideFeedback();
+
+                try {
+                    const formData = new FormData(form);
+                    const res = await fetch(form.action, {
+                        method: 'POST',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        body: formData
+                    });
+                    const data = await res.json();
+
+                    if (data.ok) {
+                        triggerSuccessReaction(data.message || 'Thành công!', data.redirectUrl, options.successPwStage);
+                    } else if (data.needsVerify && data.redirectUrl) {
+                        showFeedback(false, data.message || 'Cần xác thực Email OTP.');
+                        setTimeout(() => { window.location.href = data.redirectUrl; }, 900);
+                    } else {
+                        triggerErrorReaction(data.message || 'Thông tin chưa hợp lệ!', options.errorPwTargets || []);
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                    }
+                } catch {
+                    // Fallback chuẩn nếu mất phản hồi JSON
+                    form.submit();
+                }
+            }
+
+            document.getElementById('formLogin')?.addEventListener('submit', function (e) {
+                e.preventDefault();
+                submitAjaxForm(this, document.getElementById('btnLoginSubmit'), {
+                    successPwStage: 'loginDotsStage',
+                    errorPwTargets: [{ inputId: 'loginPassword', stageId: 'loginDotsStage', placeholder: '••••••••' }]
+                });
+            });
+
+            document.getElementById('formRegister')?.addEventListener('submit', function (e) {
+                e.preventDefault();
+                submitAjaxForm(this, document.getElementById('btnRegisterSubmit'), {
+                    successPwStage: 'regDotsStage',
+                    errorPwTargets: [
+                        { inputId: 'regPassword', stageId: 'regDotsStage', placeholder: 'Tối thiểu 6 ký tự' },
+                        { inputId: 'regConfirm', stageId: 'regConfirmDotsStage', placeholder: 'Xác nhận lại' }
+                    ]
+                });
+            });
+
+            document.getElementById('formForgot')?.addEventListener('submit', function (e) {
+                e.preventDefault();
+                submitAjaxForm(this, document.getElementById('btnForgotSubmit'), {
+                    successPwStage: null,
+                    errorPwTargets: []
+                });
+            });
+
+            window.AlmisAuthStage = {
+                replay: playIntro,
+                switchMode: function (mode) {
+                    hideFeedback();
+                    stage.classList.remove('state-error', 'state-success');
+                    card.classList.remove('shake-error', 'glow-success');
+                    document.querySelectorAll('.mode-pill').forEach(b => b.classList.toggle('active', b.getAttribute('data-mode') === mode));
+                    document.querySelectorAll('.auth-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + mode));
+
+                    const titles = {
+                        login: 'Mời bạn đăng nhập Sàn ALMIS!',
+                        register: 'Đăng ký nhận ngay 5/7 ⭐!',
+                        forgot: 'Nhập Email để lấy mã OTP!'
+                    };
+                    speech.innerText = titles[mode] || 'Mời bạn vào Sàn ALMIS!';
+
+                    try {
+                        const urlMap = { login: '/Account/Login', register: '/Account/Register', forgot: '/Account/ForgotPassword' };
+                        if (urlMap[mode]) history.replaceState(null, '', urlMap[mode]);
+                    } catch { }
+                },
+                togglePassword: function (inputId, stageId, laserId, btn) {
+                    const input = document.getElementById(inputId);
+                    const dotsStage = document.getElementById(stageId);
+                    const laser = document.getElementById(laserId);
+                    if (!input || !dotsStage) return;
+
+                    const willReveal = input.type === 'password';
+                    input.type = willReveal ? 'text' : 'password';
+                    input.classList.toggle('is-revealed', willReveal);
+                    dotsStage.classList.toggle('hidden-dots', willReveal);
+
+                    if (btn) {
+                        const icon = btn.querySelector('i');
+                        if (icon) icon.className = willReveal ? 'bi bi-eye-slash-fill text-warning' : 'bi bi-eye';
+                    }
+
+                    if (laser) {
+                        laser.classList.remove('firing');
+                        void laser.offsetWidth;
+                        laser.classList.add('firing');
+                    }
+                    input.focus();
+                }
+            };
+
+            bindPasswordField('loginPassword', 'loginDotsStage', '••••••••');
+            bindPasswordField('regPassword', 'regDotsStage', 'Tối thiểu 6 ký tự');
+            bindPasswordField('regConfirm', 'regConfirmDotsStage', 'Xác nhận lại');
+            playIntro();
+        })();
+    </script>
+</body>
+</html>

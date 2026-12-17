@@ -1,0 +1,148 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>404 - Không Tìm Thấy Trang • ALMIS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 20% 20%, rgba(212, 175, 55, 0.14) 0%, transparent 45%),
+                        radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.10) 0%, transparent 45%),
+                        #070B14;
+            color: #F1F5F9;
+            padding: 24px;
+            overflow: hidden;
+        }
+        .nf-card {
+            position: relative;
+            max-width: 680px;
+            width: 100%;
+            background: rgba(14, 22, 38, 0.90);
+            backdrop-filter: blur(20px);
+            border: 1.5px solid rgba(212, 175, 55, 0.42);
+            border-radius: 32px;
+            padding: 44px 32px 38px;
+            text-align: center;
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 42px rgba(212, 175, 55, 0.16);
+        }
+        .nf-code {
+            font-size: clamp(4.5rem, 11vw, 7rem);
+            font-weight: 900;
+            letter-spacing: -4px;
+            line-height: 1;
+            background: linear-gradient(135deg, #FEF08A 0%, #D4AF37 55%, #AA771C 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: floatDigits 3.2s ease-in-out infinite;
+        }
+        .nf-scene {
+            width: 280px;
+            max-width: 100%;
+            margin: 6px auto 14px;
+        }
+        .nf-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #F8FAFC;
+            margin-bottom: 8px;
+        }
+        .nf-sub {
+            color: #94A3B8;
+            font-size: 0.96rem;
+            line-height: 1.55;
+            max-width: 440px;
+            margin: 0 auto 24px;
+        }
+        .nf-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 13px 28px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #FACC15 0%, #D4AF37 55%, #AA771C 100%);
+            color: #070B14;
+            text-decoration: none;
+            font-weight: 800;
+            box-shadow: 0 12px 26px rgba(212, 175, 55, 0.35);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .nf-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 16px 34px rgba(250, 204, 21, 0.55);
+        }
+        @@keyframes floatDigits {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        @@keyframes tugBody {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            50% { transform: translateX(-6px) rotate(-3deg); }
+        }
+        @@keyframes sparkFlash {
+            0%, 100% { opacity: 0.25; transform: scale(0.85); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+        @@keyframes gavelBob {
+            0%, 100% { transform: rotate(-12deg); }
+            50% { transform: rotate(10deg); }
+        }
+        .anim-tug { transform-origin: 140px 110px; animation: tugBody 2s ease-in-out infinite; }
+        .anim-spark { transform-origin: 210px 128px; animation: sparkFlash 1.1s ease-in-out infinite; }
+        .anim-gavel { transform-origin: 112px 92px; animation: gavelBob 2s ease-in-out infinite; }
+    </style>
+</head>
+<body>
+    <div class="nf-card">
+        <div class="nf-code">404</div>
+
+        <svg class="nf-scene" viewBox="0 0 280 155" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="140" cy="142" rx="115" ry="9" fill="#070B14" opacity="0.65" />
+            <path d="M22 132 Q60 120 82 132 T132 132" stroke="#D4AF37" stroke-width="4" stroke-linecap="round" />
+            <path d="M214 128 Q242 128 260 134" stroke="#D4AF37" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 5" />
+            <g class="anim-spark">
+                <circle cx="210" cy="128" r="9" fill="#FDE047" opacity="0.45" />
+                <path d="M205 119 L213 125 L208 128 L216 136" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+            <g class="anim-tug">
+                <path d="M132 110 L124 137" stroke="#1E293B" stroke-width="8" stroke-linecap="round" />
+                <path d="M148 110 L158 137" stroke="#1E293B" stroke-width="8" stroke-linecap="round" />
+                <rect x="123" y="68" width="34" height="46" rx="14" fill="#1E293B" stroke="#D4AF37" stroke-width="1.5" />
+                <path d="M137 70 L140 94 L143 70 Z" fill="#FACC15" />
+                <circle cx="140" cy="48" r="17" fill="#F6C8A5" />
+                <path d="M123 45 C124 30 156 29 157 45 C150 37 131 37 123 45 Z" fill="#0B1120" />
+                <circle cx="134" cy="48" r="2.2" fill="#0B1120" />
+                <circle cx="145" cy="48" r="2.2" fill="#0B1120" />
+                <circle cx="139.5" cy="56" r="2.8" fill="#0B1120" opacity="0.7" />
+                <path d="M153 80 L182 114" stroke="#334155" stroke-width="8" stroke-linecap="round" />
+                <rect x="178" y="110" width="14" height="9" rx="3" transform="rotate(28 178 110)" fill="#F59E0B" />
+                <g class="anim-gavel">
+                    <path d="M127 80 L108 92" stroke="#334155" stroke-width="8" stroke-linecap="round" />
+                    <line x1="108" y1="92" x2="96" y2="74" stroke="#92400E" stroke-width="4" stroke-linecap="round" />
+                    <rect x="86" y="64" width="20" height="10" rx="4" transform="rotate(-32 86 64)" fill="#FACC15" stroke="#78350F" stroke-width="1.5" />
+                </g>
+            </g>
+            <rect x="52" y="108" width="28" height="26" rx="6" fill="#0E1626" stroke="#D4AF37" stroke-width="1.2" />
+            <rect x="48" y="104" width="36" height="6" rx="3" fill="#D4AF37" />
+        </svg>
+
+        <h1 class="nf-title">Có vẻ bạn đã đi lạc khỏi phòng đấu giá!</h1>
+        <p class="nf-sub">Đường dẫn bạn tìm không tồn tại hoặc phiên đã được chuyển vị trí. Hãy quay lại Sảnh Đấu Thầu ALMIS để tiếp tục theo dõi tài sản.</p>
+        <a href="/Auction" class="nf-btn">
+            <i class="bi bi-house-door-fill"></i> Về Sảnh Đấu Thầu ALMIS
+        </a>
+    </div>
+</body>
+</html>

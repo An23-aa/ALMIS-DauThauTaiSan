@@ -1,21 +1,23 @@
 ﻿@model SanGiaoDichTrungGian.Models.CreateAuctionViewModel
 @{
-    ViewData["Title"] = "Lập Hồ Sơ Đề Xuất Thanh Lý Tài Sản Doanh Nghiệp";
+    ViewData["Title"] = "Lập Hồ Sơ Đề Xuất Thanh Lý Tài Sản Doanh Nghiệp - ALMIS";
 }
 
 <div class="container py-4">
     <div class="row justify-content-center">
         <div class="col-lg-10">
-            <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
-                <div class="card-header bg-navy text-white p-4" style="background: linear-gradient(135deg, #1b365d, #0d1b2a);">
-                    <div class="d-flex align-items-center justify-content-between">
+            <div class="card v22-card v22-card-static overflow-hidden">
+                <div class="card-header v22-header-bar text-white p-4">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                         <div>
-                            <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold text-uppercase mb-2">Quy Trình Quản Trị Tài Sản Nội Bộ</span>
-                            <h3 class="fw-bold mb-1"><i class="bi bi-file-earmark-diff text-warning me-2"></i>Lập Hồ Sơ Đề Xuất Thanh Lý Tài Sản</h3>
-                            <p class="mb-0 text-white-50">Bộ phận Quản lý tài sản số hóa thông tin kỹ thuật, hồ sơ xuất xứ gửi Hội đồng thẩm định phê duyệt.</p>
+                            <span class="badge badge-gold px-3 py-2 rounded-pill text-uppercase mb-2">Quy Trình Quản Trị Tài Sản Nội Bộ</span>
+                            <h3 class="fw-bold mb-1 text-white"><i class="bi bi-file-earmark-diff text-gold-pure me-2"></i>Lập Hồ Sơ Đề Xuất Thanh Lý Tài Sản</h3>
+                            <p class="mb-0 text-muted">Bộ phận Quản lý tài sản số hóa thông tin kỹ thuật, hồ sơ xuất xứ gửi Hội đồng thẩm định phê duyệt.</p>
                         </div>
                         <div class="text-end d-none d-md-block">
-                            <span class="badge bg-success bg-opacity-75 px-3 py-2 fs-6 rounded-pill"><i class="bi bi-check-circle"></i> Số Hóa Nghiệp Vụ</span>
+                            <span class="badge bg-success bg-opacity-25 text-success border border-success px-3 py-2 fs-6 rounded-pill">
+                                <i class="bi bi-check-circle me-1"></i> Số Hóa Nghiệp Vụ
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -23,7 +25,7 @@
                 <div class="card-body p-4 p-md-5">
                     @if (!ViewData.ModelState.IsValid && ViewData.ModelState.ErrorCount > 0)
                     {
-                        <div class="alert alert-danger mb-4">
+                        <div class="alert v22-alert-dark border-danger border-opacity-50 mb-4">
                             <div asp-validation-summary="All" class="text-danger mb-0"></div>
                         </div>
                     }
@@ -34,14 +36,14 @@
                         <div class="row g-4">
                             <!-- 1. THÔNG TIN TÀI SẢN THANH LÝ -->
                             <div class="col-md-8">
-                                <label asp-for="TieuDe" class="form-label fw-bold text-navy"></label>
-                                <input asp-for="TieuDe" class="form-control form-control-lg rounded-3" placeholder="Ví dụ: Xe tải Hyundai Porter H150 công vụ (2020) / Lô 15 máy tính văn phòng" />
+                                <label asp-for="TieuDe" class="form-label fw-bold text-white"></label>
+                                <input asp-for="TieuDe" class="form-control form-control-lg" placeholder="Ví dụ: Xe tải Hyundai Porter H150 công vụ (2020) / Lô 15 máy tính văn phòng" />
                                 <span asp-validation-for="TieuDe" class="text-danger small"></span>
                             </div>
 
                             <div class="col-md-4">
-                                <label asp-for="DanhMuc" class="form-label fw-bold text-navy"></label>
-                                <select asp-for="DanhMuc" class="form-select form-select-lg rounded-3" id="selectDanhMuc">
+                                <label asp-for="DanhMuc" class="form-label fw-bold text-white"></label>
+                                <select asp-for="DanhMuc" class="form-select form-select-lg" id="selectDanhMuc">
                                     <option value="XE_CO">🚗 Xe công vụ / Phương tiện vận tải</option>
                                     <option value="CONG_NGHE">💻 Thiết bị CNTT / Máy tính văn phòng</option>
                                     <option value="KHAC">⚙️ Máy móc nhà xưởng / Tài sản khác</option>
@@ -50,8 +52,8 @@
 
                             <!-- PHÂN LOẠI TÀI SẢN & KIỂM ĐỊNH -->
                             <div class="col-md-6">
-                                <label asp-for="LoaiHangHoa" class="form-label fw-bold text-navy"><i class="bi bi-shield-check text-primary"></i> Phân loại thẩm định hồ sơ</label>
-                                <select asp-for="LoaiHangHoa" class="form-select rounded-3" id="selectLoaiHangHoa">
+                                <label asp-for="LoaiHangHoa" class="form-label fw-bold text-white"><i class="bi bi-shield-check text-warning me-1"></i> Phân loại thẩm định hồ sơ</label>
+                                <select asp-for="LoaiHangHoa" class="form-select" id="selectLoaiHangHoa">
                                     <option value="GIA_TRI_CAO">⭐ Tài sản giá trị lớn (Xe công vụ, máy móc - BẮT BUỘC CÀ VẸT / HÓA ĐƠN VAT)</option>
                                     <option value="THIET_BI_VAN_PHONG">📦 Thiết bị văn phòng / Bàn ghế dôi dư (Kiểm tra ảnh hiện trạng)</option>
                                 </select>
@@ -60,8 +62,8 @@
 
                             <!-- NGƯỠNG ĐIỂM TÍN NHIỆM YÊU CẦU -->
                             <div class="col-md-6">
-                                <label asp-for="DiemTinNhiemYeuCau" class="form-label fw-bold text-navy"><i class="bi bi-award-fill text-warning"></i> Yêu cầu Điểm Tín Nhiệm đối tác (1 - 7 ⭐)</label>
-                                <select asp-for="DiemTinNhiemYeuCau" class="form-select rounded-3">
+                                <label asp-for="DiemTinNhiemYeuCau" class="form-label fw-bold text-white"><i class="bi bi-award-fill text-warning me-1"></i> Yêu cầu Điểm Tín Nhiệm đối tác (1 - 7 ⭐)</label>
+                                <select asp-for="DiemTinNhiemYeuCau" class="form-select">
                                     <option value="5">Mức 5/7 ⭐ (Mặc định - Toàn bộ đối tác đã xác thực đều được tham gia)</option>
                                     <option value="6">Mức 6/7 ⭐ (Đối tác uy tín đã hoàn tất tối thiểu 1 hợp đồng bàn giao)</option>
                                     <option value="7">Mức 7/7 ⭐ (Đối tác chiến lược - Lịch sử nghiệm thu chuẩn mực)</option>
@@ -71,32 +73,32 @@
 
                             <!-- GIẤY TỜ PHÁP LÝ KIỂM ĐỊNH NGUỒN GỐC -->
                             <div class="col-12" id="boxGiayToKiemDinh">
-                                <div class="p-3 bg-light border border-primary border-opacity-50 rounded-4">
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <label class="form-label fw-bold text-primary mb-0">
+                                <div class="v22-panel p-4" style="border-color: rgba(212, 175, 55, 0.42);">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                        <label class="form-label fw-bold text-gold-pure mb-0">
                                             <i class="bi bi-file-earmark-arrow-up-fill me-1"></i> Tải Lên Hồ Sơ Pháp Lý (Cà Vẹt Xe / Hóa Đơn VAT / Giấy Kiểm Định)
                                         </label>
-                                        <span class="badge bg-primary px-3 py-1 rounded-pill"><i class="bi bi-upload me-1"></i>Hỗ trợ tải nhiều tệp ảnh/PDF</span>
+                                        <span class="badge badge-gold-outline px-3 py-1 rounded-pill"><i class="bi bi-upload me-1"></i>Hỗ trợ tải nhiều tệp ảnh/PDF</span>
                                     </div>
 
                                     <div class="input-group mb-2">
-                                        <input type="file" name="FilesGiayToKiemDinh" class="form-control form-control-lg rounded-3" accept="image/*,application/pdf" multiple id="inputFileGiayTo" onchange="previewMultipleImages(this, 'previewGiayTo')" />
+                                        <input type="file" name="FilesGiayToKiemDinh" class="form-control form-control-lg" accept="image/*,application/pdf" multiple id="inputFileGiayTo" onchange="previewMultipleImages(this, 'previewGiayTo')" />
                                     </div>
                                     <small class="text-muted d-block mb-2">
                                         Hội đồng thẩm định sẽ đối chiếu số khung, số máy, biển số, mã số thuế hóa đơn VAT trước khi phê duyệt mở phiên đấu giá.
                                     </small>
 
                                     <!-- Xem trước nhiều giấy tờ -->
-                                    <div id="previewGiayTo" class="mt-2 d-none p-3 bg-white rounded-3 border text-center shadow-sm"></div>
+                                    <div id="previewGiayTo" class="mt-2 d-none p-3 v22-panel text-center"></div>
 
                                     <!-- Tuỳ chọn dán link phụ nếu cần -->
                                     <div class="accordion accordion-flush mt-2" id="accGiayTo">
-                                        <div class="accordion-item bg-transparent">
+                                        <div class="accordion-item bg-transparent border-0">
                                             <button class="accordion-button collapsed py-1 px-0 text-muted small bg-transparent shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLinkGiayTo">
-                                                <i class="bi bi-link-45deg me-1"></i> Hoặc dán đường link online nếu ảnh đã có trên mạng
+                                                <i class="bi bi-link-45deg text-warning me-1"></i> Hoặc dán đường link online nếu ảnh chứng từ đã lưu trên hệ thống nội bộ
                                             </button>
                                             <div id="collapseLinkGiayTo" class="accordion-collapse collapse">
-                                                <input asp-for="AnhGiayToKiemDinh" class="form-control rounded-3 mt-2" placeholder="https://example.com/anh-ca-vet-xe.jpg" />
+                                                <input asp-for="AnhGiayToKiemDinh" class="form-control mt-2" placeholder="https://example.com/anh-ca-vet-xe.jpg" />
                                             </div>
                                         </div>
                                     </div>
@@ -106,32 +108,30 @@
 
                             <!-- MÔ TẢ CHI TIẾT -->
                             <div class="col-12">
-                                <label asp-for="MoTaChiTiet" class="form-label fw-bold text-navy"></label>
-                                <textarea asp-for="MoTaChiTiet" class="form-control rounded-3" rows="4" placeholder="Mô tả kỹ tình trạng xe/máy móc, số km đã đi, phụ kiện kèm theo, chính sách bàn giao ngoài đời..."></textarea>
+                                <label asp-for="MoTaChiTiet" class="form-label fw-bold text-white"></label>
+                                <textarea asp-for="MoTaChiTiet" class="form-control" rows="4" placeholder="Mô tả kỹ tình trạng xe/máy móc, số km đã đi, phụ kiện kèm theo, quy cách bàn giao nghiệm thu..."></textarea>
                                 <span asp-validation-for="MoTaChiTiet" class="text-danger small"></span>
                             </div>
 
-                            <!-- HÌNH ẢNH & VIDEO SẢN PHẨM (TẢI NHIỀU TỆP TRỰC TIẾP) -->
+                            <!-- HÌNH ẢNH & VIDEO SẢN PHẨM -->
                             <div class="col-md-6">
-                                <div class="p-3 bg-light border rounded-4 h-100">
-                                    <label class="form-label fw-bold text-navy d-flex justify-content-between align-items-center">
-                                        <span><i class="bi bi-images text-warning me-1"></i> Tải Nhiều Hình Ảnh Sản Phẩm</span>
-                                        <span class="badge bg-warning text-dark fw-bold"><i class="bi bi-collection me-1"></i>Chọn nhiều ảnh</span>
+                                <div class="v22-panel p-3 h-100">
+                                    <label class="form-label fw-bold text-white d-flex justify-content-between align-items-center">
+                                        <span><i class="bi bi-images text-warning me-1"></i> Tải Nhiều Hình Ảnh Tài Sản</span>
+                                        <span class="badge badge-gold"><i class="bi bi-collection me-1"></i>Chọn nhiều ảnh</span>
                                     </label>
-                                    <input type="file" name="FilesHinhAnh" class="form-control form-control-lg rounded-3 mb-2" accept="image/*" multiple id="inputFileAnhDaiDien" onchange="previewMultipleImages(this, 'previewAnhDaiDien')" />
+                                    <input type="file" name="FilesHinhAnh" class="form-control form-control-lg mb-2" accept="image/*" multiple id="inputFileAnhDaiDien" onchange="previewMultipleImages(this, 'previewAnhDaiDien')" />
                                     <small class="text-muted d-block mb-2">Bạn có thể giữ phím Ctrl để chọn cùng lúc nhiều ảnh các góc độ khác nhau.</small>
-                                    
-                                    <!-- Xem trước nhiều ảnh sản phẩm dạng lưới -->
-                                    <div id="previewAnhDaiDien" class="mt-2 d-none p-3 bg-white rounded-3 border text-center shadow-sm"></div>
 
-                                    <!-- Tuỳ chọn link online nếu có -->
+                                    <div id="previewAnhDaiDien" class="mt-2 d-none p-3 v22-panel text-center"></div>
+
                                     <div class="accordion accordion-flush mt-2" id="accAnh">
-                                        <div class="accordion-item bg-transparent">
+                                        <div class="accordion-item bg-transparent border-0">
                                             <button class="accordion-button collapsed py-1 px-0 text-muted small bg-transparent shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLinkAnh">
-                                                <i class="bi bi-link-45deg me-1"></i> Hoặc dán link ảnh online (nếu không tải tệp)
+                                                <i class="bi bi-link-45deg text-warning me-1"></i> Hoặc dán link ảnh online (nếu không tải tệp)
                                             </button>
                                             <div id="collapseLinkAnh" class="accordion-collapse collapse">
-                                                <input asp-for="HinhAnhDaiDien" class="form-control rounded-3 mt-2" placeholder="https://images.unsplash.com/photo-..." />
+                                                <input asp-for="HinhAnhDaiDien" class="form-control mt-2" placeholder="https://images.unsplash.com/photo-..." />
                                             </div>
                                         </div>
                                     </div>
@@ -140,25 +140,23 @@
                             </div>
 
                             <div class="col-md-6">
-                                <div class="p-3 bg-light border rounded-4 h-100">
-                                    <label class="form-label fw-bold text-navy d-flex justify-content-between align-items-center">
+                                <div class="v22-panel p-3 h-100">
+                                    <label class="form-label fw-bold text-white d-flex justify-content-between align-items-center">
                                         <span><i class="bi bi-camera-reels-fill text-danger me-1"></i> Tải Nhiều Video Thực Tế</span>
-                                        <span class="badge bg-danger"><i class="bi bi-camera-video me-1"></i>Chọn nhiều video</span>
+                                        <span class="badge bg-danger bg-opacity-75 text-white"><i class="bi bi-camera-video me-1"></i>Chọn nhiều video</span>
                                     </label>
-                                    <input type="file" name="FilesVideo" class="form-control form-control-lg rounded-3 mb-2" accept="video/*" multiple id="inputFileVideo" onchange="previewMultipleVideos(this, 'previewVideo')" />
-                                    <small class="text-muted d-block mb-2">Tải video quay thực tế tiếng nổ máy xe, ngoại hình, tem nhãn phụ kiện...</small>
-                                    
-                                    <!-- Xem trước nhiều video -->
-                                    <div id="previewVideo" class="mt-2 d-none p-3 bg-white rounded-3 border text-center shadow-sm"></div>
+                                    <input type="file" name="FilesVideo" class="form-control form-control-lg mb-2" accept="video/*" multiple id="inputFileVideo" onchange="previewMultipleVideos(this, 'previewVideo')" />
+                                    <small class="text-muted d-block mb-2">Tải video quay thực tế hiện trạng vận hành xe, máy móc, tem nhãn tài sản...</small>
 
-                                    <!-- Tuỳ chọn dán link youtube -->
+                                    <div id="previewVideo" class="mt-2 d-none p-3 v22-panel text-center"></div>
+
                                     <div class="accordion accordion-flush mt-2" id="accVideo">
-                                        <div class="accordion-item bg-transparent">
+                                        <div class="accordion-item bg-transparent border-0">
                                             <button class="accordion-button collapsed py-1 px-0 text-muted small bg-transparent shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLinkVideo">
-                                                <i class="bi bi-link-45deg me-1"></i> Hoặc dán link video Youtube / Tiktok / Drive
+                                                <i class="bi bi-link-45deg text-warning me-1"></i> Hoặc dán link video Youtube / Drive nội bộ
                                             </button>
                                             <div id="collapseLinkVideo" class="accordion-collapse collapse">
-                                                <input asp-for="VideoDemoUrl" class="form-control rounded-3 mt-2" placeholder="https://youtube.com/watch?v=..." />
+                                                <input asp-for="VideoDemoUrl" class="form-control mt-2" placeholder="https://youtube.com/watch?v=..." />
                                             </div>
                                         </div>
                                     </div>
@@ -167,26 +165,26 @@
 
                             <!-- GIÁ SÀN & BƯỚC GIÁ -->
                             <div class="col-md-4">
-                                <label asp-for="GiaKhoiDiem" class="form-label fw-bold text-navy"></label>
+                                <label asp-for="GiaKhoiDiem" class="form-label fw-bold text-white"></label>
                                 <div class="input-group">
-                                    <input asp-for="GiaKhoiDiem" type="number" class="form-control rounded-start-3" id="inputGiaKhoiDiem" placeholder="50000000" />
-                                    <span class="input-group-text">VNĐ</span>
+                                    <input asp-for="GiaKhoiDiem" type="number" class="form-control" id="inputGiaKhoiDiem" placeholder="50000000" />
+                                    <span class="input-group-text fw-bold">VNĐ</span>
                                 </div>
                                 <span asp-validation-for="GiaKhoiDiem" class="text-danger small"></span>
                             </div>
 
                             <div class="col-md-4">
-                                <label asp-for="BuocGiaToiThieu" class="form-label fw-bold text-navy"></label>
+                                <label asp-for="BuocGiaToiThieu" class="form-label fw-bold text-white"></label>
                                 <div class="input-group">
-                                    <input asp-for="BuocGiaToiThieu" type="number" class="form-control rounded-start-3" id="inputBuocGia" placeholder="500000" />
-                                    <span class="input-group-text">VNĐ</span>
+                                    <input asp-for="BuocGiaToiThieu" type="number" class="form-control" id="inputBuocGia" placeholder="500000" />
+                                    <span class="input-group-text fw-bold">VNĐ</span>
                                 </div>
                                 <span asp-validation-for="BuocGiaToiThieu" class="text-danger small"></span>
                             </div>
 
                             <div class="col-md-4">
-                                <label asp-for="ThoiLuongGio" class="form-label fw-bold text-navy"></label>
-                                <select asp-for="ThoiLuongGio" class="form-select rounded-3">
+                                <label asp-for="ThoiLuongGio" class="form-label fw-bold text-white"></label>
+                                <select asp-for="ThoiLuongGio" class="form-select">
                                     <option value="1">1 giờ (Đấu giá nhanh)</option>
                                     <option value="6">6 giờ</option>
                                     <option value="12">12 giờ</option>
@@ -198,11 +196,11 @@
                         </div>
 
                         <!-- QUY TRÌNH THẨM ĐỊNH -->
-                        <div class="alert alert-info border-0 rounded-3 mt-4 mb-4">
-                            <div class="d-flex align-items-center">
-                                <i class="bi bi-shield-check fs-3 me-3 text-primary"></i>
+                        <div class="alert v22-alert-dark mt-4 mb-4 p-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="bi bi-shield-check fs-3 text-warning flex-shrink-0"></i>
                                 <div>
-                                    <div class="fw-bold">Quy trình thẩm định hồ sơ tài sản doanh nghiệp:</div>
+                                    <div class="fw-bold text-gold-pure">Quy trình thẩm định hồ sơ tài sản doanh nghiệp:</div>
                                     <small class="text-muted">
                                         Sau khi gửi đề xuất, hồ sơ sẽ được chuyển trực tiếp đến Hội đồng thẩm định để rà soát danh mục tài sản, kiểm tra chứng từ xuất xứ trước khi đưa lên sảnh đấu thầu công khai.
                                     </small>
@@ -210,11 +208,11 @@
                             </div>
                         </div>
 
-                        <div class="d-flex justify-content-between align-items-center mt-4">
-                            <a asp-action="Index" class="btn btn-outline-secondary px-4 py-2 rounded-pill">
-                                <i class="bi bi-arrow-left"></i> Quay lại
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4">
+                            <a asp-action="Index" class="btn v22-btn-ghost px-4 py-2 rounded-pill">
+                                <i class="bi bi-arrow-left text-warning me-1"></i> Quay lại Sảnh Đấu Giá
                             </a>
-                            <button type="submit" class="btn btn-primary px-5 py-3 rounded-pill fw-bold shadow-lg" style="background: linear-gradient(135deg, #1b365d, #2b547e);">
+                            <button type="submit" class="btn btn-gold px-5 py-3 rounded-pill shadow-lg">
                                 <i class="bi bi-send-check me-2"></i> Gửi Đề Xuất Lên Hội Đồng Thẩm Định
                             </button>
                         </div>
@@ -241,14 +239,14 @@
                 const row = document.createElement('div');
                 row.className = 'row g-2 justify-content-start';
 
-                Array.from(input.files).forEach((file, index) => {
+                Array.from(input.files).forEach((file) => {
                     const col = document.createElement('div');
                     col.className = 'col-4 col-sm-3 position-relative';
-                    
+
                     const reader = new FileReader();
                     reader.onload = function(e) {
                         col.innerHTML = `
-                            <div class="border rounded-3 p-1 bg-white shadow-sm h-100 text-center">
+                            <div class="v22-panel p-1 h-100 text-center">
                                 <img src="${e.target.result}" class="img-fluid rounded-2" style="height: 85px; width: 100%; object-fit: cover;" />
                                 <div class="small text-truncate mt-1 text-muted" style="font-size: 0.7rem;">${file.name}</div>
                             </div>
@@ -278,8 +276,8 @@
                     col.className = 'mb-2 text-start';
                     const url = URL.createObjectURL(file);
                     col.innerHTML = `
-                        <div class="border rounded-3 p-2 bg-white shadow-sm">
-                            <div class="small fw-bold text-truncate mb-1"><i class="bi bi-play-circle-fill text-danger me-1"></i>Video ${index + 1}: ${file.name}</div>
+                        <div class="v22-panel p-2">
+                            <div class="small fw-bold text-white text-truncate mb-1"><i class="bi bi-play-circle-fill text-danger me-1"></i>Video ${index + 1}: ${file.name}</div>
                             <video controls class="w-100 rounded-2" style="max-height: 180px; background: #000;">
                                 <source src="${url}">
                             </video>

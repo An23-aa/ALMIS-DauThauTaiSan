@@ -324,7 +324,8 @@ namespace SanGiaoDichTrungGian.Controllers
             return RedirectToAction("PayFee", new { id = maPhien });
         }
 
-        // GET: /Auction/Room/5
+        // GET: /Auction/Room/5 (Yêu cầu đăng nhập mới được xem chi tiết tài sản & lịch sử trò chuyện)
+        [Authorize]
         [HttpGet]
         public async Task<IActionResult> Room(long id)
         {

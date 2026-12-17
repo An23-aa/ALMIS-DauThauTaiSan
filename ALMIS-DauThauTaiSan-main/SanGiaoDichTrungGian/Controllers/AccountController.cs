@@ -45,20 +45,34 @@ namespace SanGiaoDichTrungGian.Controllers
 
             if (!ModelState.IsValid)
             {
+                if (IsAjaxRequest())
+                {
+                    var firstError = ModelState
+                        .Where(kv => kv.Value?.Errors.Count > 0)
+                        .Select(kv => new { field = kv.Key, message = kv.Value!.Errors[0].ErrorMessage })
+                        .FirstOrDefault();
+                    return Json(new { ok = false, field = firstError?.field ?? "", message = firstError?.message ?? "Vui lòng kiểm tra lại thông tin đăng ký." });
+                }
                 return View(model);
             }
 
             // Kiểm tra trùng Email
             if (await _context.NguoiDungs.AnyAsync(u => u.Email.ToLower() == model.Email.ToLower()))
             {
-                ModelState.AddModelError("Email", "Địa chỉ Email này đã được đăng ký tài khoản trên hệ thống.");
+                const string dupMsg = "Địa chỉ Email này đã được đăng ký tài khoản trên hệ thống.";
+                if (IsAjaxRequest())
+                    return Json(new { ok = false, field = "Email", message = dupMsg });
+                ModelState.AddModelError("Email", dupMsg);
                 return View(model);
             }
 
             // Kiểm tra trùng CCCD nếu người dùng có nhập
             if (!string.IsNullOrWhiteSpace(model.SoCCCD) && await _context.NguoiDungs.AnyAsync(u => u.SoCCCD == model.SoCCCD.Trim()))
             {
-                ModelState.AddModelError("SoCCCD", "Số CCCD này đã tồn tại trên hệ thống.");
+                const string cccdDupMsg = "Số CCCD này đã tồn tại trên hệ thống.";
+                if (IsAjaxRequest())
+                    return Json(new { ok = false, field = "SoCCCD", message = cccdDupMsg });
+                ModelState.AddModelError("SoCCCD", cccdDupMsg);
                 return View(model);
             }
 
@@ -123,6 +137,12 @@ namespace SanGiaoDichTrungGian.Controllers
             else
             {
                 TempData["SuccessMessage"] = $"Đăng ký thành công! Đang gửi mã OTP đến email: {user.Email}. Vui lòng kiểm tra hộp thư của bạn.";
+            }
+
+            string verifyUrl = Url.Action("VerifyEmail", new { email = user.Email }) ?? $"/Account/VerifyEmail?email={Uri.EscapeDataString(user.Email)}";
+            if (IsAjaxRequest())
+            {
+                return Json(new { ok = true, message = "Đăng ký thành công! Đang chuyển đến bước xác thực Email OTP...", redirectUrl = verifyUrl });
             }
 
             return RedirectToAction("VerifyEmail", new { email = user.Email });
@@ -265,7 +285,17 @@ namespace SanGiaoDichTrungGian.Controllers
         public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
         {
             if (!ModelState.IsValid)
+            {
+                if (IsAjaxRequest())
+                {
+                    var firstError = ModelState
+                        .Where(kv => kv.Value?.Errors.Count > 0)
+                        .Select(kv => new { field = kv.Key, message = kv.Value!.Errors[0].ErrorMessage })
+                        .FirstOrDefault();
+                    return Json(new { ok = false, field = firstError?.field ?? "Password", message = firstError?.message ?? "Vui lòng nhập đầy đủ Email và Mật khẩu." });
+                }
                 return View(model);
+            }
 
             var user = await _context.NguoiDungs
                 .Include(u => u.ViTien)
@@ -273,19 +303,28 @@ namespace SanGiaoDichTrungGian.Controllers
 
             if (user == null || !BCrypt.Net.BCrypt.Verify(model.Password, user.MatKhauMaHoa))
             {
-                ModelState.AddModelError(string.Empty, "Email hoặc mật khẩu đăng nhập không chính xác.");
+                const string wrongMsg = "Email hoặc mật khẩu đăng nhập không chính xác.";
+                if (IsAjaxRequest())
+                    return Json(new { ok = false, field = "Password", message = wrongMsg });
+                ModelState.AddModelError(string.Empty, wrongMsg);
                 return View(model);
             }
 
             if (!user.DaXacThucEmail)
             {
                 TempData["ErrorMessage"] = "Tài khoản của bạn chưa xác thực Email. Vui lòng nhập mã OTP đã gửi về hòm thư!";
+                string verifyUrl = Url.Action("VerifyEmail", new { email = user.Email }) ?? $"/Account/VerifyEmail?email={Uri.EscapeDataString(user.Email)}";
+                if (IsAjaxRequest())
+                    return Json(new { ok = false, needsVerify = true, redirectUrl = verifyUrl, message = "Tài khoản chưa xác thực Email OTP. Đang chuyển trang xác minh..." });
                 return RedirectToAction("VerifyEmail", new { email = user.Email });
             }
 
             if (user.IsBlocked)
             {
-                ModelState.AddModelError(string.Empty, $"Tài khoản của bạn đã bị khóa do vi phạm: {user.LyDoKhoa ?? "Liên hệ hỗ trợ sàn"}.");
+                string lockMsg = $"Tài khoản của bạn đã bị khóa do vi phạm: {user.LyDoKhoa ?? "Liên hệ hỗ trợ sàn"}.";
+                if (IsAjaxRequest())
+                    return Json(new { ok = false, field = "", message = lockMsg });
+                ModelState.AddModelError(string.Empty, lockMsg);
                 return View(model);
             }
 
@@ -294,6 +333,21 @@ namespace SanGiaoDichTrungGian.Controllers
             await _context.SaveChangesAsync();
 
             await SignInUserAsync(user, model.RememberMe);
+
+            string targetUrl = (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                ? returnUrl
+                : (Url.Action("Index", "Auction") ?? "/Auction");
+
+            if (IsAjaxRequest())
+            {
+                return Json(new
+                {
+                    ok = true,
+                    userName = user.HoVaTen,
+                    message = $"Chào mừng {user.HoVaTen}! Đang mở Sảnh Đấu Thầu ALMIS...",
+                    redirectUrl = targetUrl
+                });
+            }
 
             if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
                 return Redirect(returnUrl);
@@ -326,12 +380,22 @@ namespace SanGiaoDichTrungGian.Controllers
         public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
         {
             if (!ModelState.IsValid)
+            {
+                if (IsAjaxRequest())
+                {
+                    var errMsg = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault();
+                    return Json(new { ok = false, field = "Email", message = errMsg ?? "Vui lòng nhập email hợp lệ." });
+                }
                 return View(model);
+            }
 
             var user = await _context.NguoiDungs.FirstOrDefaultAsync(u => u.Email.ToLower() == model.Email.Trim().ToLower());
             if (user == null)
             {
-                ModelState.AddModelError("Email", "Địa chỉ Email này không tồn tại trên hệ thống sàn.");
+                const string notFoundMsg = "Địa chỉ Email này không tồn tại trên hệ thống sàn.";
+                if (IsAjaxRequest())
+                    return Json(new { ok = false, field = "Email", message = notFoundMsg });
+                ModelState.AddModelError("Email", notFoundMsg);
                 return View(model);
             }
 
@@ -351,6 +415,12 @@ namespace SanGiaoDichTrungGian.Controllers
             else
             {
                 TempData["SuccessMessage"] = $"Đã gửi mã OTP đến email: {user.Email}. Vui lòng kiểm tra hộp thư của bạn.";
+            }
+
+            string resetUrl = Url.Action("ResetPassword", new { email = user.Email }) ?? $"/Account/ResetPassword?email={Uri.EscapeDataString(user.Email)}";
+            if (IsAjaxRequest())
+            {
+                return Json(new { ok = true, message = $"Đã gửi mã OTP 6 số tới {user.Email}!", redirectUrl = resetUrl });
             }
 
             return RedirectToAction("ResetPassword", new { email = user.Email });
@@ -626,6 +696,11 @@ namespace SanGiaoDichTrungGian.Controllers
         {
             var claim = User.FindFirst(ClaimTypes.NameIdentifier);
             return claim != null && long.TryParse(claim.Value, out var id) ? id : 0;
+        }
+
+        private bool IsAjaxRequest()
+        {
+            return string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
         }
 
         private string GetClientIp()

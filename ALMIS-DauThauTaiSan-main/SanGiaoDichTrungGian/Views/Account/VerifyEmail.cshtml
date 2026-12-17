@@ -1,79 +1,103 @@
 @model SanGiaoDichTrungGian.Models.VerifyEmailViewModel
 @{
-    ViewData["Title"] = "Xác Thực Hộp Thư Email";
+    Layout = null;
 }
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Xác Thực Hộp Thư Email • ALMIS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            background: radial-gradient(circle at 25% 20%, rgba(212, 175, 55, 0.14), transparent 45%),
+                        radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.10), transparent 45%),
+                        #070B14;
+            color: #F1F5F9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .glass-otp-card {
+            max-width: 470px;
+            width: 100%;
+            background: rgba(14, 22, 38, 0.92);
+            backdrop-filter: blur(22px);
+            border: 1.5px solid rgba(212, 175, 55, 0.45);
+            border-radius: 26px;
+            padding: 32px;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.72), 0 0 40px rgba(212,175,55,0.16);
+        }
+        .btn-gold-grad {
+            background: linear-gradient(135deg, #FACC15 0%, #D4AF37 55%, #AA771C 100%);
+            color: #070B14;
+            font-weight: 800;
+            border: none;
+            border-radius: 14px;
+            padding: 13px;
+        }
+        .otp-input {
+            background: rgba(7, 11, 20, 0.9) !important;
+            color: #FDE047 !important;
+            border: 1.5px solid rgba(212, 175, 55, 0.5) !important;
+            border-radius: 14px;
+            letter-spacing: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="glass-otp-card">
+        <div class="text-center mb-4">
+            <span class="badge rounded-pill px-3 py-1 mb-2" style="background: rgba(212,175,55,0.16); color: #FDE047; border: 1px solid rgba(212,175,55,0.4);">XÁC THỰC EMAIL OTP</span>
+            <h4 class="fw-bold text-white mb-1">Xác Thực Hộp Thư Email</h4>
+            <p class="small text-white-50 mb-0">Mã OTP 6 chữ số đã được gửi tới:</p>
+            <div class="fw-bold text-warning mt-1">@Model.Email</div>
+        </div>
 
-<div class="row justify-content-center py-5">
-    <div class="col-md-6 col-lg-5">
-        <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
-            <div class="card-header text-white text-center p-4" style="background: linear-gradient(135deg, #0b111e 0%, #1e293b 100%); border-bottom: 2px solid #eab308;">
-                <div class="mb-2">
-                    <span class="badge bg-warning text-dark px-3 py-1 rounded-pill fw-bold">XÁC THỰC EMAIL</span>
-                </div>
-                <h4 class="fw-bold mb-1 text-white">Xác Thực Hộp Thư Email</h4>
-                <p class="mb-0 text-white-50 small">Nhập mã xác thực OTP 6 số đã được gửi về Gmail để kích hoạt tài khoản</p>
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success rounded-3 small">@TempData["SuccessMessage"]</div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger rounded-3 small">@TempData["ErrorMessage"]</div>
+        }
+
+        <form asp-action="VerifyEmail" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="Email" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+            <div class="mb-4 text-center">
+                <label asp-for="OtpCode" class="form-label fw-bold text-light small">Nhập Mã OTP (6 Chữ Số)</label>
+                <input asp-for="OtpCode" class="form-control form-control-lg text-center font-monospace fs-3 fw-bold otp-input" placeholder="••••••" maxlength="6" autofocus />
+                <span asp-validation-for="OtpCode" class="text-danger small d-block mt-2"></span>
             </div>
 
-            <div class="card-body p-4 p-md-5 bg-white">
-                <div class="alert alert-light border rounded-3 p-3 mb-4 text-center">
-                    <i class="bi bi-envelope-check text-warning fs-3 d-block mb-1"></i>
-                    <div class="small text-muted">
-                        Mã OTP xác thực đã được gửi đến địa chỉ email:
-                    </div>
-                    <div class="fw-bold text-dark fs-6 mt-1">@Model.Email</div>
-                    <div class="small text-secondary mt-1">Vui lòng kiểm tra Hộp thư đến (Inbox) hoặc mục Thư rác (Spam).</div>
-                </div>
+            <button type="submit" class="btn btn-gold-grad w-100 mb-3">
+                <i class="bi bi-check2-circle me-1"></i> KÍCH HOẠT TÀI KHOẢN NGAY
+            </button>
+        </form>
 
-                @if (TempData["SuccessMessage"] != null)
-                {
-                    <div class="alert alert-success alert-dismissible fade show rounded-3 small mb-3">
-                        <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                }
-
-                @if (TempData["ErrorMessage"] != null)
-                {
-                    <div class="alert alert-danger alert-dismissible fade show rounded-3 small mb-3">
-                        <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                }
-
-                <form asp-action="VerifyEmail" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" asp-for="Email" />
-
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
-
-                    <div class="mb-4 text-center">
-                        <label asp-for="OtpCode" class="form-label fw-bold fs-6">Nhập 6 Chữ Số Mã OTP:</label>
-                        <input asp-for="OtpCode" class="form-control form-control-lg text-center font-monospace fs-3 fw-bold tracking-wider border-warning" placeholder="••••••" maxlength="6" autofocus />
-                        <span asp-validation-for="OtpCode" class="text-danger small d-block mt-2"></span>
-                    </div>
-
-                    <div class="d-grid gap-2 mb-3">
-                        <button type="submit" class="btn btn-warning btn-lg fw-bold py-3 shadow-sm text-dark">
-                            <i class="bi bi-check2-circle me-2"></i> KÍCH HOẠT TÀI KHOẢN NGAY
-                        </button>
-                    </div>
-                </form>
-
-                <div class="text-center pt-3 border-top">
-                    <span class="text-secondary small">Không nhận được mã OTP?</span>
-                    <form asp-action="ResendOtp" method="post" class="d-inline ms-1">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="email" value="@Model.Email" />
-                        <button type="submit" class="btn btn-link p-0 text-decoration-none fw-bold small">
-                            Gửi lại mã OTP
-                        </button>
-                    </form>
-                </div>
+        <div class="text-center pt-3 border-top border-secondary border-opacity-25 small">
+            <span class="text-white-50">Chưa nhận được mã?</span>
+            <form asp-action="ResendOtp" method="post" class="d-inline ms-1">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="email" value="@Model.Email" />
+                <button type="submit" class="btn btn-link p-0 text-warning fw-bold text-decoration-none small">Gửi lại OTP</button>
+            </form>
+            <div class="mt-2">
+                <a asp-action="Login" class="text-white-50 text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Quay lại Đăng nhập</a>
             </div>
         </div>
     </div>
-</div>
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
-}
+</body>
+</html>

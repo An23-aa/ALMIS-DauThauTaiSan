@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using SanGiaoDichTrungGian.Models;
 using SanGiaoDichTrungGian.Services;
+using System.Collections.Concurrent;
 using System.Security.Claims;
 
 namespace SanGiaoDichTrungGian.Hubs
@@ -11,6 +12,8 @@ namespace SanGiaoDichTrungGian.Hubs
     {
         private readonly EscrowDbContext _context;
         private readonly IAiAuctionAdvisorService _aiAdvisor;
+        private static readonly ConcurrentDictionary<long, (string HostConnId, string HostName)> _liveHosts = new();
+        private static readonly ConcurrentDictionary<string, long> _connectionRooms = new();
 
         public AuctionHub(EscrowDbContext context, IAiAuctionAdvisorService aiAdvisor)
         {
@@ -20,12 +23,136 @@ namespace SanGiaoDichTrungGian.Hubs
 
         public async Task JoinAuction(long maPhien)
         {
+            var userId = GetCurrentUserId();
+            if (userId == 0)
+            {
+                await Clients.Caller.SendAsync("ReceiveBidError", "Vui lòng đăng nhập để tham gia phòng đấu giá!");
+                return;
+            }
+
+            _connectionRooms[Context.ConnectionId] = maPhien;
             await Groups.AddToGroupAsync(Context.ConnectionId, $"Auction_{maPhien}");
+
+            if (_liveHosts.TryGetValue(maPhien, out var hostInfo) && hostInfo.HostConnId != Context.ConnectionId)
+            {
+                await Clients.Caller.SendAsync("SellerLiveStatusChanged", new
+                {
+                    isLive = true,
+                    hostConnectionId = hostInfo.HostConnId,
+                    hostName = hostInfo.HostName
+                });
+            }
         }
 
         public async Task LeaveAuction(long maPhien)
         {
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"Auction_{maPhien}");
+        }
+
+        public override async Task OnDisconnectedAsync(Exception? exception)
+        {
+            if (_connectionRooms.TryRemove(Context.ConnectionId, out long maPhien))
+            {
+                if (_liveHosts.TryGetValue(maPhien, out var hostInfo))
+                {
+                    if (hostInfo.HostConnId == Context.ConnectionId)
+                    {
+                        _liveHosts.TryRemove(maPhien, out _);
+                        await Clients.Group($"Auction_{maPhien}").SendAsync("SellerLiveStatusChanged", new
+                        {
+                            isLive = false,
+                            hostConnectionId = Context.ConnectionId,
+                            hostName = hostInfo.HostName
+                        });
+                    }
+                    else
+                    {
+                        await Clients.Client(hostInfo.HostConnId).SendAsync("ReceiveLiveViewerLeft", Context.ConnectionId);
+                    }
+                }
+            }
+            await base.OnDisconnectedAsync(exception);
+        }
+
+        public async Task StartSellerLive(long maPhien)
+        {
+            var userId = GetCurrentUserId();
+            if (userId == 0) return;
+
+            var auction = await _context.PhienDauGias.AsNoTracking().FirstOrDefaultAsync(p => p.MaPhien == maPhien);
+            bool canBroadcast = auction != null &&
+                (auction.MaNguoiBan == userId || Context.User?.IsInRole("ADMIN") == true || Context.User?.IsInRole("MODERATOR") == true);
+
+            if (!canBroadcast)
+            {
+                await Clients.Caller.SendAsync("ReceiveBidError", "Chỉ Cán bộ đề xuất tài sản hoặc Hội đồng mới có quyền phát Live phòng này.");
+                return;
+            }
+
+            var user = await _context.NguoiDungs.AsNoTracking().FirstOrDefaultAsync(u => u.MaNguoiDung == userId);
+            string hostName = user?.HoVaTen ?? "Chủ tài sản";
+            _liveHosts[maPhien] = (Context.ConnectionId, hostName);
+            _connectionRooms[Context.ConnectionId] = maPhien;
+
+            await Clients.Group($"Auction_{maPhien}").SendAsync("SellerLiveStatusChanged", new
+            {
+                isLive = true,
+                hostConnectionId = Context.ConnectionId,
+                hostName = hostName
+            });
+        }
+
+        public async Task StopSellerLive(long maPhien)
+        {
+            if (_liveHosts.TryGetValue(maPhien, out var hostInfo) && hostInfo.HostConnId == Context.ConnectionId)
+            {
+                _liveHosts.TryRemove(maPhien, out _);
+                await Clients.Group($"Auction_{maPhien}").SendAsync("SellerLiveStatusChanged", new
+                {
+                    isLive = false,
+                    hostConnectionId = Context.ConnectionId,
+                    hostName = hostInfo.HostName
+                });
+            }
+        }
+
+        public async Task RequestLiveOffer(long maPhien, string hostConnectionId)
+        {
+            if (GetCurrentUserId() == 0 || string.IsNullOrWhiteSpace(hostConnectionId)) return;
+            await Clients.Client(hostConnectionId).SendAsync("ReceiveLiveViewerRequest", Context.ConnectionId);
+        }
+
+        public async Task SendLiveOffer(string viewerConnectionId, long maPhien, string sdp)
+        {
+            if (GetCurrentUserId() == 0 || string.IsNullOrWhiteSpace(viewerConnectionId)) return;
+            await Clients.Client(viewerConnectionId).SendAsync("ReceiveLiveOffer", new
+            {
+                hostConnectionId = Context.ConnectionId,
+                maPhien = maPhien,
+                sdp = sdp
+            });
+        }
+
+        public async Task SendLiveAnswer(string hostConnectionId, long maPhien, string sdp)
+        {
+            if (GetCurrentUserId() == 0 || string.IsNullOrWhiteSpace(hostConnectionId)) return;
+            await Clients.Client(hostConnectionId).SendAsync("ReceiveLiveAnswer", new
+            {
+                viewerConnectionId = Context.ConnectionId,
+                maPhien = maPhien,
+                sdp = sdp
+            });
+        }
+
+        public async Task SendLiveIceCandidate(string targetConnectionId, long maPhien, string candidateJson)
+        {
+            if (GetCurrentUserId() == 0 || string.IsNullOrWhiteSpace(targetConnectionId)) return;
+            await Clients.Client(targetConnectionId).SendAsync("ReceiveLiveIceCandidate", new
+            {
+                senderConnectionId = Context.ConnectionId,
+                maPhien = maPhien,
+                candidateJson = candidateJson
+            });
         }
 
         public async Task PlaceBid(long maPhien, decimal giaDau)

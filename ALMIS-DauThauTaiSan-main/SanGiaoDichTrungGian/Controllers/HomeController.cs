@@ -20,6 +20,13 @@ namespace SanGiaoDichTrungGian.Controllers
             return View();
         }
 
+        [Route("/Home/NotFoundPage")]
+        public IActionResult NotFoundPage()
+        {
+            Response.StatusCode = 404;
+            return View("~/Views/Shared/NotFound.cshtml");
+        }
+
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

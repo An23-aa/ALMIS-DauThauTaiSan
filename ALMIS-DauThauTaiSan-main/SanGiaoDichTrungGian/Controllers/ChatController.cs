@@ -1,55 +1,56 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SanGiaoDichTrungGian.Models;
+using SanGiaoDichTrungGian.Services;
+using System.Security.Claims;
 
 namespace SanGiaoDichTrungGian.Controllers
 {
+    public class AskAiRequest
+    {
+        public string? Question { get; set; }
+        public string? CurrentPath { get; set; }
+        public List<AiChatHistoryItem>? History { get; set; }
+    }
+
+    [Authorize]
     public class ChatController : Controller
     {
-        private readonly EscrowDbContext _context;
+        private readonly IAlmisAiAssistantService _aiAssistant;
 
-        public ChatController(EscrowDbContext context)
+        public ChatController(IAlmisAiAssistantService aiAssistant)
         {
-            _context = context;
+            _aiAssistant = aiAssistant;
         }
 
-        // GET: /Chat (Trang Chat Chung toàn sàn)
+        // GET: /Chat (Trang Trợ Lý AI ALMIS toàn màn hình)
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var messages = await _context.TinNhanChungs
-                .OrderByDescending(m => m.MaTinNhan)
-                .Take(60)
-                .OrderBy(m => m.MaTinNhan)
-                .AsNoTracking()
-                .ToListAsync();
-
-            return View(messages);
+            var welcome = await _aiAssistant.AskAsync(string.Empty, GetCurrentUserId(), "/Chat");
+            return View(welcome);
         }
 
-        // GET: /Chat/History (API JSON lấy lịch sử chat chung cho widget nổi & trang Chat)
-        [HttpGet]
-        public async Task<IActionResult> History(int take = 50)
+        // POST: /Chat/AskAi (API trả lời tư vấn & hướng dẫn sử dụng sàn ALMIS)
+        [HttpPost]
+        public async Task<IActionResult> AskAi([FromBody] AskAiRequest? request)
         {
-            int limit = Math.Clamp(take, 1, 100);
-            var messages = await _context.TinNhanChungs
-                .OrderByDescending(m => m.MaTinNhan)
-                .Take(limit)
-                .OrderBy(m => m.MaTinNhan)
-                .AsNoTracking()
-                .Select(m => new
-                {
-                    maTinNhan = m.MaTinNhan,
-                    maNguoiGui = m.MaNguoiGui,
-                    tenNguoiGui = m.TenNguoiGui,
-                    vaiTro = m.VaiTro,
-                    diemTinNhiem = m.DiemTinNhiem,
-                    noiDung = m.NoiDung,
-                    thoiGian = m.ThoiGianGui.ToLocalTime().ToString("HH:mm:ss")
-                })
-                .ToListAsync();
+            var reply = await _aiAssistant.AskAsync(
+                request?.Question ?? string.Empty,
+                GetCurrentUserId(),
+                request?.CurrentPath,
+                request?.History);
 
-            return Json(messages);
+            return Json(reply);
+        }
+
+        private long? GetCurrentUserId()
+        {
+            var claim = User?.FindFirst(ClaimTypes.NameIdentifier);
+            if (claim != null && long.TryParse(claim.Value, out long id) && id > 0)
+            {
+                return id;
+            }
+            return null;
         }
     }
 }

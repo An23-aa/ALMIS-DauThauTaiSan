@@ -10,6 +10,22 @@
             .FirstOrDefault();
         if (layoutScore <= 0) layoutScore = 5;
     }
+
+    string ctrl = (ViewContext.RouteData.Values["controller"]?.ToString() ?? "").ToLowerInvariant();
+    string act = (ViewContext.RouteData.Values["action"]?.ToString() ?? "").ToLowerInvariant();
+    string qHinhThuc = Context.Request.Query["hinhThuc"].ToString();
+    string qTab = Context.Request.Query["tab"].ToString();
+
+    bool isLobbyActive = ctrl == "auction" && act == "index" && string.IsNullOrEmpty(qHinhThuc);
+    bool isLiveActive = ctrl == "auction" && act == "index" && qHinhThuc == "DANG_DIEN_RA";
+    bool isTimedActive = ctrl == "auction" && act == "index" && qHinhThuc == "HEN_GIO";
+    bool isCreateActive = ctrl == "auction" && act == "create";
+    bool isMyActive = ctrl == "auction" && act == "myauctions";
+    bool isApprovalsActive = ctrl == "auction" && act == "adminapprovals" && qTab != "roles";
+    bool isRolesActive = ctrl == "auction" && act == "adminapprovals" && qTab == "roles";
+    bool isProfileActive = ctrl == "account" && (act == "profile" || act == "requestprofileupdate");
+    bool isAiActive = ctrl == "chat";
+    bool isAdminOrMod = User.IsInRole("ADMIN") || User.IsInRole("MODERATOR");
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -17,10 +33,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - ALMIS • Hệ Thống Đấu Thầu Tài Sản Doanh Nghiệp</title>
-    
-    <!-- Google Fonts & Bootstrap 5 & Icons -->
-    
-    <!-- Google Fonts & Bootstrap 5 & Icons -->
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -32,70 +45,433 @@
             --gold-primary: #D4AF37;
             --gold-light: #FBF5B7;
             --gold-dark: #AA771C;
-            --gold-gradient: linear-gradient(135deg, #BF953F 0%, #FCF6BA 25%, #B38728 50%, #FBF5B7 75%, #AA771C 100%);
-            --gold-gradient-soft: linear-gradient(135deg, #D4AF37 0%, #EDC967 50%, #9B7811 100%);
+            --gold-gradient: linear-gradient(135deg, #BF953F 0%, #FCF6BA 28%, #B38728 55%, #FBF5B7 78%, #AA771C 100%);
             --dark-onyx: #070B14;
             --dark-surface: #0E1626;
             --dark-card: #131E33;
-            --dark-border: rgba(212, 175, 55, 0.25);
+            --dark-border: rgba(212, 175, 55, 0.28);
         }
 
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             background: #070B14;
-            background-image: 
-                radial-gradient(circle at 15% 15%, rgba(212, 175, 55, 0.08) 0%, transparent 40%),
-                radial-gradient(circle at 85% 85%, rgba(212, 175, 55, 0.05) 0%, transparent 40%);
+            background-image:
+                radial-gradient(circle at 14% 12%, rgba(212, 175, 55, 0.09) 0%, transparent 42%),
+                radial-gradient(circle at 86% 84%, rgba(245, 158, 11, 0.06) 0%, transparent 42%);
             color: #E2E8F0;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        @@keyframes goldSweep {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        /* FLOATING CAPSULE SIDEBAR RAIL (V22 LAYOUT + DARK GOLD THEME) */
+        .v22-sidebar {
+            position: fixed;
+            top: 18px;
+            bottom: 18px;
+            left: 18px;
+            width: 74px;
+            background: linear-gradient(180deg, #090E1A 0%, #0E1626 100%);
+            border: 1px solid rgba(212, 175, 55, 0.32);
+            border-radius: 32px;
+            padding: 16px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 1040;
+            box-shadow: 0 24px 55px rgba(0, 0, 0, 0.72), 0 0 28px rgba(212, 175, 55, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), padding 0.28s ease;
+        }
+
+        body.sidebar-expanded .v22-sidebar {
+            width: 236px;
+            align-items: stretch;
+            padding: 16px 14px;
+        }
+
+        .sb-brand-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            margin-bottom: 14px;
+            position: relative;
+        }
+        body.sidebar-expanded .sb-brand-row {
+            justify-content: space-between;
+            padding: 0 4px;
+        }
+
+        .sb-logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+        .sb-logo-badge {
+            width: 44px;
+            height: 44px;
+            border-radius: 16px;
+            background: var(--gold-gradient);
+            color: #070B14;
+            display: grid;
+            place-items: center;
+            font-size: 1.25rem;
+            font-weight: 900;
+            box-shadow: 0 0 22px rgba(212, 175, 55, 0.5);
+            flex-shrink: 0;
+        }
+        .sb-logo-text {
+            display: none;
+            background: var(--gold-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 900;
+            font-size: 1.2rem;
+            letter-spacing: 0.8px;
+        }
+        body.sidebar-expanded .sb-logo-text {
+            display: inline-block;
+        }
+
+        .sb-toggle-btn {
+            position: absolute;
+            right: -25px;
+            top: 9px;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 1px solid rgba(212, 175, 55, 0.5);
+            background: #0E1626;
+            color: #FDE047;
+            display: grid;
+            place-items: center;
+            font-size: 0.75rem;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+            transition: transform 0.25s ease, background 0.2s ease;
+        }
+        .sb-toggle-btn:hover {
+            background: #D4AF37;
+            color: #070B14;
+        }
+        body.sidebar-expanded .sb-toggle-btn i {
+            transform: rotate(180deg);
+        }
+
+        .sb-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: visible;
+            scrollbar-width: none;
+            padding: 4px 0;
+        }
+        .sb-nav::-webkit-scrollbar { display: none; }
+
+        .sb-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            height: 44px;
+            border-radius: 999px;
+            color: #94A3B8;
+            text-decoration: none;
+            font-size: 0.86rem;
+            font-weight: 700;
+            border: 1px solid transparent;
+            background: transparent;
+            cursor: pointer;
+            transition: all 0.22s ease;
+            padding: 0;
+            width: 44px;
+            margin: 0 auto;
+        }
+        body.sidebar-expanded .sb-item {
+            width: 100%;
+            justify-content: flex-start;
+            padding: 0 14px;
+            border-radius: 16px;
+        }
+
+        .sb-item:hover {
+            color: #FDE047;
+            background: rgba(212, 175, 55, 0.14);
+            border-color: rgba(212, 175, 55, 0.28);
+        }
+
+        .sb-item.active {
+            color: #070B14 !important;
+            background: linear-gradient(135deg, #FDE047 0%, #D4AF37 100%);
+            box-shadow: 0 0 22px rgba(212, 175, 55, 0.65), 0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+
+        .sb-item.sb-accent-gold {
+            color: #FDE047;
+        }
+
+        .sb-label {
+            display: none;
+            white-space: nowrap;
+        }
+        body.sidebar-expanded .sb-label {
+            display: inline-block;
+        }
+
+        .sb-item::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            left: calc(100% + 14px);
+            top: 50%;
+            transform: translateY(-50%) translateX(-4px);
+            background: #0E1626;
+            color: #FDE047;
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            padding: 5px 11px;
+            border-radius: 10px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+            transition: opacity 0.18s ease, transform 0.18s ease;
+            z-index: 1060;
+        }
+        .sb-item:hover::after {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0);
+        }
+        body.sidebar-expanded .sb-item::after {
+            display: none;
+        }
+
+        .sb-divider {
+            width: 32px;
+            height: 1px;
+            background: rgba(212, 175, 55, 0.22);
+            margin: 6px auto;
+        }
+        body.sidebar-expanded .sb-divider {
+            width: 100%;
+        }
+
+        .sb-live-dot {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #EF4444;
+            box-shadow: 0 0 8px #EF4444;
+        }
+        body.sidebar-expanded .sb-live-dot {
+            position: static;
+            margin-left: auto;
+        }
+
+        /* MAIN V22 SHELL */
+        .v22-shell {
+            padding-left: 108px;
+            padding-right: 18px;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            transition: padding-left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        body.sidebar-expanded .v22-shell {
+            padding-left: 270px;
         }
 
-        /* TEXT METALLIC GOLD SHINE */
+        /* TOP DARK GLASS HEADER BAR */
+        .v22-topbar {
+            margin: 18px auto 6px;
+            width: 100%;
+            max-width: 1380px;
+            background: rgba(14, 22, 38, 0.88);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(212, 175, 55, 0.28);
+            border-radius: 22px;
+            padding: 12px 22px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+        }
+
+        .v22-main {
+            flex: 1;
+            width: 100%;
+            max-width: 1380px;
+            margin: 0 auto;
+        }
+
+        /* DARK LUXURY BENTO CARDS */
+        .v22-card, .card-luxury {
+            background: rgba(19, 30, 51, 0.88) !important;
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(212, 175, 55, 0.26) !important;
+            border-radius: 24px !important;
+            color: #E2E8F0;
+            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+            transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+        }
+        .v22-card:hover, .card-luxury:hover {
+            transform: translateY(-5px);
+            border-color: rgba(250, 204, 21, 0.62) !important;
+            box-shadow: 0 22px 46px rgba(0, 0, 0, 0.72), 0 0 26px rgba(212, 175, 55, 0.18) !important;
+        }
+
+        /* CONTRAST RULES FOR SUBVIEWS */
+        .text-navy { color: #F8FAFC !important; }
+        .bg-navy { background: linear-gradient(135deg, #0B111E 0%, #131E33 100%) !important; color: #FFFFFF !important; }
+        .text-muted { color: #94A3B8 !important; }
+        .card:not(.v22-card):not(.card-luxury):not(.bg-dark):not(.bg-navy):not(.bg-warning):not(.bg-success):not(.bg-danger) {
+            color: #0F172A;
+        }
+        .card:not(.v22-card):not(.card-luxury):not(.bg-dark):not(.bg-navy) .text-navy { color: #0B192C !important; }
+        .card:not(.v22-card):not(.card-luxury):not(.bg-dark):not(.bg-navy) .text-muted { color: #64748B !important; }
+        .v22-card .text-muted, .card-luxury .text-muted { color: #94A3B8 !important; }
+        .v22-card .text-secondary, .card-luxury .text-secondary { color: #94A3B8 !important; }
+        .v22-card .text-dark, .card-luxury .text-dark { color: #F8FAFC !important; }
+        .v22-card .text-navy, .card-luxury .text-navy { color: #F8FAFC !important; }
+        .v22-card hr, .card-luxury hr { border-color: rgba(212, 175, 55, 0.22); opacity: 1; }
+        .v22-card-static:hover { transform: none !important; box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55) !important; border-color: rgba(212, 175, 55, 0.26) !important; }
+        .v22-panel {
+            background: rgba(7, 11, 20, 0.72);
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            border-radius: 16px;
+            color: #E2E8F0;
+        }
+        .v22-header-bar {
+            background: linear-gradient(135deg, rgba(11, 17, 30, 0.96) 0%, rgba(23, 37, 74, 0.92) 100%);
+            border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+        }
+        .v22-alert-dark {
+            background: rgba(7, 11, 20, 0.8);
+            border: 1px solid rgba(212, 175, 55, 0.28);
+            color: #E2E8F0;
+            border-radius: 14px;
+        }
+        .v22-btn-ghost {
+            background: rgba(14, 22, 38, 0.88);
+            color: #E2E8F0 !important;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            font-weight: 700;
+            transition: all 0.2s ease;
+        }
+        .v22-btn-ghost:hover {
+            background: rgba(212, 175, 55, 0.16);
+            border-color: #FDE047;
+            color: #FDE047 !important;
+        }
+        .v22-card .form-label { color: #CBD5E1; }
+        .v22-card .form-control,
+        .v22-card .form-select {
+            background: rgba(7, 11, 20, 0.86);
+            border: 1px solid rgba(212, 175, 55, 0.28);
+            color: #F8FAFC;
+            border-radius: 12px;
+        }
+        .v22-card .form-control::placeholder { color: #64748B; }
+        .v22-card .form-control:focus,
+        .v22-card .form-select:focus {
+            background: rgba(7, 11, 20, 0.98);
+            border-color: #FDE047;
+            color: #FFFFFF;
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+        }
+        .v22-card .form-control[type="file"]::file-selector-button {
+            background: rgba(212, 175, 55, 0.16);
+            color: #FDE047;
+            border: none;
+            border-right: 1px solid rgba(212, 175, 55, 0.28);
+            font-weight: 700;
+        }
+        .v22-card .form-select option {
+            background: #0E1626;
+            color: #F8FAFC;
+        }
+        .v22-card .input-group-text {
+            background: rgba(14, 22, 38, 0.95);
+            border: 1px solid rgba(212, 175, 55, 0.28);
+            color: #FDE047;
+        }
+        .v22-card .table {
+            --bs-table-bg: transparent;
+            --bs-table-color: #E2E8F0;
+            --bs-table-border-color: rgba(212, 175, 55, 0.16);
+            color: #E2E8F0;
+        }
+        .v22-card .table thead th {
+            background: rgba(7, 11, 20, 0.8);
+            color: #FDE047;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .v22-card .table tbody tr:hover > * {
+            background: rgba(212, 175, 55, 0.06);
+            color: #FFFFFF;
+        }
+        .v22-nav-pills .nav-link {
+            background: rgba(14, 22, 38, 0.88);
+            color: #94A3B8;
+            border: 1px solid rgba(212, 175, 55, 0.26);
+            border-radius: 14px;
+            transition: all 0.2s ease;
+        }
+        .v22-nav-pills .nav-link:hover {
+            color: #FDE047;
+            border-color: rgba(250, 204, 21, 0.5);
+        }
+        .v22-nav-pills .nav-link.active {
+            background: linear-gradient(135deg, #FDE047 0%, #D4AF37 100%) !important;
+            color: #070B14 !important;
+            border-color: #FDE047 !important;
+            box-shadow: 0 6px 20px rgba(212, 175, 55, 0.35);
+        }
+        .breadcrumb-item, .breadcrumb-item a { color: #CBD5E1; text-decoration: none; }
+        .breadcrumb-item.active { color: #FDE047; }
+
         .text-gold {
             background: var(--gold-gradient);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             font-weight: 800;
         }
-
-        .text-gold-pure {
-            color: #E5C158 !important;
-        }
-
-        
-
-        /* SHIMMER EFFECT KEYFRAMES (QUÉT SÁNG ÓNG ÁNH) */
-        @@keyframes goldSweep {
-            0% { background-position: -200% 0; }
-            100% { background-position: 200% 0; }
-        }
-
-        @@keyframes pulseGlow {
-            0%, 100% { box-shadow: 0 0 15px rgba(212, 175, 55, 0.25); }
-            50% { box-shadow: 0 0 30px rgba(212, 175, 55, 0.55), 0 0 10px rgba(255, 246, 186, 0.4); }
-        }
-
-        @@keyframes borderSparkle {
-            0%, 100% { border-color: rgba(212, 175, 55, 0.3); }
-            50% { border-color: rgba(252, 246, 186, 0.85); }
-        }
+        .text-gold-pure { color: #FACC15 !important; }
 
         .gold-shimmer-btn {
             background: linear-gradient(90deg, #BF953F 0%, #FCF6BA 35%, #BF953F 60%, #AA771C 100%);
             background-size: 200% auto;
-            color: #0B0F19 !important;
+            color: #070B14 !important;
             font-weight: 800;
             border: none;
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             animation: goldSweep 4s linear infinite;
             box-shadow: 0 4px 18px rgba(212, 175, 55, 0.35);
         }
-
         .gold-shimmer-btn:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(212, 175, 55, 0.6);
+            box-shadow: 0 8px 26px rgba(212, 175, 55, 0.62);
             color: #000000 !important;
         }
 
@@ -104,93 +480,13 @@
             color: #0b111e !important;
             font-weight: 800 !important;
             border: 1px solid #fef08a !important;
-            box-shadow: 0 4px 15px rgba(234, 179, 8, 0.45);
-            transition: all 0.25s ease;
+            box-shadow: 0 4px 15px rgba(234, 179, 8, 0.4);
+            transition: all 0.22s ease;
         }
-
         .btn-gold:hover {
-            background: linear-gradient(135deg, #fef08a 0%, #facc15 50%, #eab308 100%) !important;
-            color: #000000 !important;
             transform: translateY(-1px);
-            box-shadow: 0 6px 22px rgba(234, 179, 8, 0.7);
-        }
-
-        /* TOPBAR LUXURY */
-        .auction-topbar {
-            background: #04070D;
-            color: #94A3B8;
-            font-size: 0.78rem;
-            padding: 8px 0;
-            border-bottom: 1px solid rgba(212, 175, 55, 0.15);
-        }
-
-        /* MAIN NAVBAR LUXURY DARK */
-        .auction-navbar {
-            background: rgba(14, 22, 38, 0.95);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid var(--dark-border);
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.6);
-            padding: 14px 0;
-        }
-
-        .brand-hammer-luxury {
-            background: var(--gold-gradient);
-            width: 42px;
-            height: 42px;
-            border-radius: 12px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            color: #070B14;
-            font-size: 1.25rem;
-            box-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
-            border: 1px solid rgba(255, 255, 255, 0.4);
-        }
-
-        .navbar-brand .brand-title {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-weight: 900;
-            font-size: 1.45rem;
-            background: var(--gold-gradient);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            letter-spacing: 1px;
-        }
-
-        .nav-link {
-            font-weight: 700;
-            font-size: 0.88rem;
-            color: #E2E8F0 !important;
-            padding: 6px 10px !important;
-            border-radius: 999px;
-            transition: all 0.25s ease;
-            white-space: nowrap !important;
-        }
-
-        .nav-link:hover, .nav-link.active {
-            color: #FFFFFF !important;
-            background: rgba(212, 175, 55, 0.2);
-            border: 1px solid rgba(212, 175, 55, 0.4);
-        }
-
-        /* TEXT MUTED NỔI BẬT KHÔNG BỊ CHÌM TRÊN NỀN TỐI */
-        .text-muted {
-            color: #94A3B8 !important;
-        }
-
-        /* CARD LUXURY STYLE */
-        .card-luxury {
-            background: var(--dark-card) !important;
-            border: 1px solid var(--dark-border) !important;
-            border-radius: 20px !important;
-            color: #E2E8F0;
-            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .card-luxury:hover {
-            transform: translateY(-8px);
-            border-color: rgba(212, 175, 55, 0.6) !important;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8), 0 0 25px rgba(212, 175, 55, 0.25) !important;
+            box-shadow: 0 6px 22px rgba(234, 179, 8, 0.65);
+            color: #000000 !important;
         }
 
         .badge-gold {
@@ -199,230 +495,338 @@
             font-weight: 800;
             box-shadow: 0 2px 10px rgba(212, 175, 55, 0.3);
         }
-
         .badge-gold-outline {
-            background: rgba(212, 175, 55, 0.1);
+            background: rgba(14, 22, 38, 0.9);
             color: #FBF5B7;
-            border: 1px solid rgba(212, 175, 55, 0.4);
+            border: 1px solid rgba(212, 175, 55, 0.45);
             font-weight: 700;
         }
 
-        footer {
-            background: #04070D;
-            color: #64748B;
-            margin-top: auto;
-            border-top: 1px solid rgba(212, 175, 55, 0.15);
-            font-size: 0.88rem;
+        .v22-footer {
+            max-width: 1380px;
+            width: 100%;
+            margin: 26px auto 18px;
+            padding: 16px 22px;
+            background: rgba(14, 22, 38, 0.78);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(212, 175, 55, 0.18);
+            border-radius: 20px;
+            color: #94A3B8;
+            font-size: 0.84rem;
+        }
+
+        @@media (max-width: 991.98px) {
+            .v22-sidebar {
+                top: auto;
+                bottom: 12px;
+                left: 12px;
+                right: 12px;
+                width: auto !important;
+                height: 64px;
+                flex-direction: row;
+                padding: 8px 14px !important;
+                border-radius: 999px;
+            }
+            .sb-brand-row, .sb-divider, .sb-toggle-btn {
+                display: none !important;
+            }
+            .sb-nav {
+                flex-direction: row;
+                justify-content: space-around;
+                align-items: center;
+                padding: 0;
+            }
+            body.sidebar-expanded .sb-item, .sb-item {
+                width: 42px !important;
+                height: 42px;
+                padding: 0 !important;
+                justify-content: center !important;
+                margin: 0;
+            }
+            body.sidebar-expanded .sb-label, .sb-item::after {
+                display: none !important;
+            }
+            .v22-shell, body.sidebar-expanded .v22-shell {
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-bottom: 88px;
+            }
+            #almisFloatingChatWrapper {
+                bottom: 86px !important;
+                right: 14px !important;
+            }
         }
     </style>
 
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
-    <!-- TOPBAR AN TOÀN & MINH BẠCH TÍN NHIỆM -->
-    <div class="auction-topbar">
-        <div class="container-fluid px-lg-4 px-2 d-flex justify-content-between align-items-center">
-            <div class="d-flex align-items-center gap-2">
-                <span class="badge bg-warning text-dark px-2 py-1 fw-bold">PORTAL DOANH NGHIỆP</span>
-                <span>Hệ thống thông tin Quản lý Đấu thầu & Thanh lý Tài sản (Phê duyệt đa cấp & Xếp hạng đối tác)</span>
-            </div>
-            <div class="d-flex align-items-center gap-3 d-none d-md-flex small">
-                <span><i class="bi bi-star-fill text-warning me-1"></i> Xếp hạng năng lực đối tác (1 - 7 ⭐)</span>
-                <span>•</span>
-                <span><i class="bi bi-clipboard-check text-info me-1"></i> Biên bản bàn giao & nghiệm thu</span>
-                <span>•</span>
-                <span><i class="bi bi-shield-check text-warning me-1"></i> Kiểm soát tuân thủ quy trình</span>
-            </div>
+    <!-- FLOATING CAPSULE SIDEBAR RAIL -->
+    <aside id="almisSidebar" class="v22-sidebar" aria-label="Điều hướng chính ALMIS">
+        <div class="sb-brand-row">
+            <a asp-controller="Auction" asp-action="Index" class="sb-logo">
+                <span class="sb-logo-badge"><i class="bi bi-hammer"></i></span>
+                <span class="sb-logo-text">ALMIS</span>
+            </a>
+            <button type="button" class="sb-toggle-btn" title="Thu gọn / Mở rộng thanh bên" onclick="window.AlmisSidebar.toggle()">
+                <i class="bi bi-chevron-right"></i>
+            </button>
         </div>
-    </div>
 
-    <!-- MAIN AUCTION NAVBAR -->
-    <nav class="navbar navbar-expand-lg auction-navbar">
-        <div class="container-fluid px-lg-3 px-2">
-            <a class="navbar-brand d-flex align-items-center me-2" asp-controller="Auction" asp-action="Index">
-                <span class="brand-hammer-luxury me-2" style="width: 36px; height: 36px; font-size: 1.1rem;">
-                    <i class="bi bi-building-check"></i>
-                </span>
-                <div>
-                    <span class="brand-title fs-5">ALMIS</span>
-                    <span class="badge bg-warning text-dark ms-1 fw-bold" style="font-size: 0.6rem;">TÀI SẢN DOANH NGHIỆP</span>
-                </div>
+        <nav class="sb-nav">
+            <a asp-controller="Auction" asp-action="Index"
+               class="sb-item @(isLobbyActive ? "active" : "")" data-tooltip="Sảnh Đấu Thầu">
+                <i class="bi bi-grid-1x2-fill fs-5"></i>
+                <span class="sb-label">Sảnh Đấu Thầu</span>
             </a>
 
-            <button class="navbar-toggler text-white border-0" type="button" data-bs-toggle="collapse" data-bs-target="#auctionNavbar">
-                <i class="bi bi-list fs-2"></i>
-            </button>
+            <a asp-controller="Auction" asp-action="Index" asp-route-hinhThuc="DANG_DIEN_RA"
+               class="sb-item @(isLiveActive ? "active" : "")" data-tooltip="Đang Diễn Ra">
+                <i class="bi bi-broadcast fs-5"></i>
+                <span class="sb-label">Đang Diễn Ra</span>
+                <span class="sb-live-dot"></span>
+            </a>
 
-            <div class="collapse navbar-collapse" id="auctionNavbar">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-lg-center gap-0">
-                    <li class="nav-item">
-                        <a class="nav-link" asp-controller="Auction" asp-action="Index">
-                            <i class="bi bi-building me-1"></i> Sảnh Đấu Thầu
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" asp-controller="Auction" asp-action="Index" asp-route-hinhThuc="DANG_DIEN_RA">
-                            <i class="bi bi-broadcast text-danger me-1"></i> Đang Diễn Ra
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" asp-controller="Auction" asp-action="Index" asp-route-hinhThuc="HEN_GIO">
-                            <i class="bi bi-clock-history text-info me-1"></i> Hẹn Giờ
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link text-warning fw-bold" asp-controller="Auction" asp-action="Create">
-                            <i class="bi bi-file-earmark-plus me-1"></i> Lập Đề Xuất
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" asp-controller="Chat" asp-action="Index">
-                            <i class="bi bi-chat-square-dots-fill text-warning me-1"></i> Chat Chung
-                        </a>
-                    </li>
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Auction" asp-action="MyAuctions">
-                                <i class="bi bi-collection me-1"></i> Hồ Sơ Của Tôi
-                            </a>
-                        </li>
-                    }
-                    @if (User.IsInRole("ADMIN") || User.IsInRole("MODERATOR"))
-                    {
-                        <li class="nav-item">
-                            <a class="nav-link text-warning fw-bold text-nowrap" asp-controller="Auction" asp-action="AdminApprovals" asp-route-tab="auctions">
-                                <i class="bi bi-shield-check me-1"></i> Hội Đồng Thẩm Định
-                            </a>
-                        </li>
-                    }
-                </ul>
+            <a asp-controller="Auction" asp-action="Index" asp-route-hinhThuc="HEN_GIO"
+               class="sb-item @(isTimedActive ? "active" : "")" data-tooltip="Đấu Giá Hẹn Giờ">
+                <i class="bi bi-clock-history fs-5"></i>
+                <span class="sb-label">Hẹn Giờ</span>
+            </a>
 
-                <!-- KHU VỰC THÀNH VIÊN & NÚT PHÂN QUYỀN ADMIN -->
-                <div class="d-flex align-items-center gap-2 flex-nowrap flex-shrink-0 ms-auto">
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        @if (User.IsInRole("ADMIN") || User.IsInRole("MODERATOR"))
-                        {
-                            <!-- NÚT ĐỎ CHUYÊN BIỆT DÀNH CHO PHÂN QUYỀN -->
-                            <a asp-controller="Auction" asp-action="AdminApprovals" asp-route-tab="roles" class="btn btn-danger btn-sm px-2.5 py-1 rounded-pill fw-bold text-nowrap shadow-sm" style="font-size: 0.82rem;">
-                                <i class="bi bi-person-fill-gear me-1"></i> Phân Quyền
-                            </a>
-                        }
+            <a asp-controller="Auction" asp-action="Create"
+               class="sb-item sb-accent-gold @(isCreateActive ? "active" : "")" data-tooltip="Lập Đề Xuất Thanh Lý">
+                <i class="bi bi-plus-circle-fill fs-5"></i>
+                <span class="sb-label">Lập Đề Xuất</span>
+            </a>
 
-                        <!-- THẺ ĐIỂM TÍN NHIỆM GỌN GÀNG 1 DÒNG -->
-                        <div class="d-flex align-items-center bg-dark bg-opacity-75 border border-warning border-opacity-50 rounded-pill px-2.5 py-1 text-nowrap" title="Điểm tín nhiệm đối tác hiện tại">
-                            <i class="bi bi-star-fill text-warning me-1 small"></i>
-                            <span class="text-warning fw-bold small">@layoutScore/7 ★</span>
-                        </div>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-controller="Auction" asp-action="MyAuctions"
+                   class="sb-item @(isMyActive ? "active" : "")" data-tooltip="Hồ Sơ Của Tôi">
+                    <i class="bi bi-folder2-open fs-5"></i>
+                    <span class="sb-label">Hồ Sơ Của Tôi</span>
+                </a>
+            }
 
-                        <a asp-controller="Account" asp-action="Profile" class="btn btn-outline-light btn-sm d-flex align-items-center py-1 px-2.5 rounded-pill text-nowrap" style="font-size: 0.85rem;">
-                            <div class="bg-success rounded-circle me-1.5 d-inline-block" style="width: 7px; height: 7px;"></div>
-                            <span class="fw-bold me-1">@User.Identity?.Name</span>
-                            <i class="bi bi-patch-check-fill text-warning" title="Đã xác minh" style="font-size: 0.8rem;"></i>
-                        </a>
+            @if (isAdminOrMod)
+            {
+                <div class="sb-divider"></div>
+                <a asp-controller="Auction" asp-action="AdminApprovals" asp-route-tab="auctions"
+                   class="sb-item @(isApprovalsActive ? "active" : "")" data-tooltip="Hội Đồng Thẩm Định">
+                    <i class="bi bi-shield-check fs-5"></i>
+                    <span class="sb-label">Hội Đồng Duyệt</span>
+                </a>
+                <a asp-controller="Auction" asp-action="AdminApprovals" asp-route-tab="roles"
+                   class="sb-item @(isRolesActive ? "active" : "")" data-tooltip="Phân Quyền Vai Trò">
+                    <i class="bi bi-person-fill-gear fs-5"></i>
+                    <span class="sb-label">Phân Quyền</span>
+                </a>
+            }
 
-                        <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-outline-danger btn-sm py-1 px-2 rounded-circle" title="Đăng xuất">
-                                <i class="bi bi-power"></i>
-                            </button>
-                        </form>
-                    }
-                    else
-                    {
-                        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-light btn-sm px-3 rounded-pill fw-bold text-nowrap">
-                            <i class="bi bi-box-arrow-in-right me-1"></i> Đăng Nhập
-                        </a>
-                        <a asp-controller="Account" asp-action="Register" class="btn btn-gold btn-sm px-3 rounded-pill fw-bold text-nowrap">
-                            <i class="bi bi-person-plus me-1"></i> Đăng Ký Tài Khoản
-                        </a>
-                    }
+            <div class="sb-divider"></div>
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-controller="Chat" asp-action="Index"
+                   class="sb-item @(isAiActive ? "active" : "")" data-tooltip="Trợ Lý AI ALMIS">
+                    <i class="bi bi-robot fs-5"></i>
+                    <span class="sb-label">Trợ Lý AI</span>
+                </a>
+
+                <a asp-controller="Account" asp-action="Profile"
+                   class="sb-item @(isProfileActive ? "active" : "")" data-tooltip="Hồ Sơ Cá Nhân">
+                    <i class="bi bi-person-circle fs-5"></i>
+                    <span class="sb-label">Tài Khoản</span>
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Login"
+                   class="sb-item @(isAiActive ? "active" : "")" data-tooltip="Đăng nhập để dùng Trợ Lý AI">
+                    <i class="bi bi-robot fs-5"></i>
+                    <span class="sb-label">Trợ Lý AI</span>
+                </a>
+
+                <a asp-controller="Account" asp-action="Login"
+                   class="sb-item" data-tooltip="Đăng Nhập ALMIS">
+                    <i class="bi bi-box-arrow-in-right fs-5"></i>
+                    <span class="sb-label">Đăng Nhập</span>
+                </a>
+            }
+        </nav>
+    </aside>
+
+    <div class="v22-shell">
+        <!-- COMPACT TOP BAR -->
+        <header class="v22-topbar">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <a asp-controller="Auction" asp-action="Index" class="text-decoration-none d-flex align-items-center gap-2">
+                    <span class="badge rounded-pill px-3 py-2 fw-bold" style="background: rgba(212, 175, 55, 0.16); color: #FDE047; border: 1px solid rgba(212, 175, 55, 0.4);">
+                        <i class="bi bi-building-check me-1"></i>ALMIS PORTAL
+                    </span>
+                </a>
+                <div class="d-none d-md-block">
+                    <div class="fw-bold small text-white">Hệ Thống Quản Lý Đấu Thầu &amp; Thanh Lý Tài Sản Doanh Nghiệp</div>
+                    <div style="font-size: 0.74rem; color: #94A3B8;">Thẩm định pháp lý • SignalR Real-time • Xếp hạng đối tác 1–7⭐</div>
                 </div>
             </div>
-        </div>
-    </nav>
 
-    <!-- NỘI DUNG CHÍNH -->
-    <main role="main" class="flex-grow-1">
-        @RenderBody()
-    </main>
-
-    <!-- FOOTER CHUYÊN NGHIỆP HTTT -->
-    <footer class="py-4 mt-5">
-        <div class="container">
-            <div class="row align-items-center g-3">
-                <div class="col-md-6 text-center text-md-start">
-                    <span class="text-white fw-bold">HỆ THỐNG THÔNG TIN QUẢN LÝ ĐẤU THẦU & THANH LÝ TÀI SẢN DOANH NGHIỆP</span>
-                    <p class="mb-0 text-white-50 small mt-1">
-                        Ứng dụng ASP.NET Core SignalR và SQL Server. Đồ án Chuyên ngành Hệ thống Thông tin (Năm 4, 10 tuần).
-                    </p>
-                </div>
-                <div class="col-md-6 text-center text-md-end text-white-50 small">
-                    <span>Số hóa quy trình thẩm định danh mục tài sản, kiểm soát hồ sơ & đấu thầu minh bạch</span>
-                    <div class="mt-1">
-                        <span class="text-warning">Tuân thủ quy chế quản lý tài chính & tài sản nội bộ doanh nghiệp</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </footer>
-
-    <!-- FLOATING CHAT CHUNG WIDGET -->
-    <div id="almisFloatingChatWrapper" style="position: fixed; bottom: 22px; right: 22px; z-index: 1055;">
-        <div id="almisFloatingChatBox" class="card shadow-lg border-0 rounded-4 overflow-hidden mb-2" style="display: none; width: 350px; max-width: calc(100vw - 32px); background: #0E1626; border: 1px solid rgba(212, 175, 55, 0.45) !important;">
-            <div class="card-header p-3 d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #070B14 0%, #131E33 100%); border-bottom: 1px solid rgba(212, 175, 55, 0.25);">
-                <div>
-                    <div class="fw-bold text-warning small"><i class="bi bi-chat-square-dots-fill me-1"></i> CHAT CHUNG TOÀN SÀN</div>
-                    <small class="text-white-50" style="font-size: 0.72rem;">
-                        <span class="text-success">●</span> <span class="almis-global-online-count">1</span> online •
-                        <a asp-controller="Chat" asp-action="Index" class="text-warning text-decoration-none">Mở rộng</a>
-                    </small>
-                </div>
-                <button type="button" class="btn-close btn-close-white btn-sm" onclick="window.AlmisGlobalChat.toggleWidget()"></button>
-            </div>
-            <div id="almisWidgetMessages" class="p-3" style="height: 290px; overflow-y: auto; background: #070B14; font-size: 0.85rem;">
-                <div class="text-center text-white-50 small py-4">Đang tải tin nhắn...</div>
-            </div>
-            <div class="p-2 border-top" style="background: #0E1626; border-color: rgba(212, 175, 55, 0.25) !important;">
+            <div class="d-flex align-items-center gap-2 flex-wrap ms-auto">
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <div class="input-group input-group-sm">
-                        <input type="text" id="almisWidgetInput" class="form-control bg-dark text-white border-secondary" maxlength="500"
-                               placeholder="Nhắn tin vào Chat Chung..."
-                               onkeydown="if(event.key==='Enter') window.AlmisGlobalChat.sendFromWidget()" />
-                        <button type="button" class="btn btn-gold fw-bold" onclick="window.AlmisGlobalChat.sendFromWidget()">
-                            <i class="bi bi-send-fill"></i>
-                        </button>
+                    <div class="d-flex align-items-center rounded-pill px-3 py-1 fw-bold small"
+                         style="background: rgba(7, 11, 20, 0.85); border: 1px solid rgba(212, 175, 55, 0.45); color: #FACC15;"
+                         title="Điểm tín nhiệm đối tác hiện tại">
+                        <i class="bi bi-star-fill text-warning me-1"></i> @layoutScore/7 ★
                     </div>
+
+                    <a asp-controller="Account" asp-action="Profile"
+                       class="btn btn-outline-light btn-sm rounded-pill px-3 py-1 fw-bold d-flex align-items-center gap-2">
+                        <span class="bg-success rounded-circle d-inline-block" style="width: 7px; height: 7px;"></span>
+                        <span>@User.Identity?.Name</span>
+                        <i class="bi bi-patch-check-fill text-warning"></i>
+                    </a>
+
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-circle" style="width: 32px; height: 32px; padding: 0;" title="Đăng xuất">
+                            <i class="bi bi-power"></i>
+                        </button>
+                    </form>
                 }
                 else
                 {
-                    <div class="text-center py-1">
-                        <a asp-controller="Account" asp-action="Login" class="btn btn-gold btn-sm rounded-pill px-3 w-100">
-                            <i class="bi bi-box-arrow-in-right me-1"></i> Đăng nhập để nhắn Chat Chung
-                        </a>
-                    </div>
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-outline-light btn-sm rounded-pill px-3 fw-bold">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Đăng Nhập
+                    </a>
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-gold btn-sm rounded-pill px-3 fw-bold">
+                        <i class="bi bi-person-plus me-1"></i>Đăng Ký
+                    </a>
                 }
             </div>
+        </header>
+
+        <!-- NỘI DUNG CHÍNH -->
+        <main role="main" class="v22-main">
+            @RenderBody()
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="v22-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <strong class="text-white">ALMIS — HỆ THỐNG THÔNG TIN QUẢN LÝ ĐẤU THẦU TÀI SẢN</strong>
+                <span class="ms-2">• ASP.NET Core 8.0 MVC, SignalR &amp; SQL Server</span>
+            </div>
+            <div>
+                <span class="text-warning fw-semibold"><i class="bi bi-shield-check me-1"></i>Không phí sàn • Minh bạch pháp lý • Đánh giá tín nhiệm 1–7⭐</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- FLOATING TRỢ LÝ AI ALMIS WIDGET (CHỈ ĐĂNG NHẬP MỚI CHAT ĐƯỢC) -->
+    <div id="almisFloatingChatWrapper" style="position: fixed; bottom: 22px; right: 22px; z-index: 1055;">
+        <div id="almisFloatingChatBox" class="card shadow-lg border-0 rounded-4 overflow-hidden mb-2" style="display: none; width: 375px; max-width: calc(100vw - 28px); background: #0E1626; border: 1px solid rgba(212, 175, 55, 0.45) !important;">
+            <div class="card-header p-3 d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #070B14 0%, #131E33 100%); border-bottom: 1px solid rgba(212, 175, 55, 0.25);">
+                <div>
+                    <div class="fw-bold text-warning small"><i class="bi bi-stars me-1"></i> TRỢ LÝ AI ALMIS</div>
+                    <small class="text-white-50" style="font-size: 0.72rem;">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <span class="text-success">●</span><span> Tư vấn &amp; Hướng dẫn sàn •</span>
+                            <a asp-controller="Chat" asp-action="Index" class="text-warning text-decoration-none">Mở rộng</a>
+                        }
+                        else
+                        {
+                            <span class="text-warning">🔒</span><span> Yêu cầu đăng nhập để trò chuyện</span>
+                        }
+                    </small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <button type="button" class="btn btn-sm text-white-50 p-0 border-0" title="Bắt đầu hội thoại mới" onclick="window.AlmisAiChat.reset()">
+                            <i class="bi bi-arrow-clockwise"></i>
+                        </button>
+                    }
+                    <button type="button" class="btn-close btn-close-white btn-sm" onclick="window.AlmisAiChat.toggleWidget()"></button>
+                </div>
+            </div>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div id="almisWidgetMessages" class="p-3" style="height: 320px; overflow-y: auto; background: #070B14; font-size: 0.85rem;">
+                    <div class="text-center text-white-50 small py-4">Đang khởi tạo Trợ Lý AI...</div>
+                </div>
+                <div class="p-2 border-top" style="background: #0E1626; border-color: rgba(212, 175, 55, 0.25) !important;">
+                    <div class="input-group input-group-sm">
+                        <input type="text" id="almisWidgetInput" class="form-control bg-dark text-white border-secondary" maxlength="600"
+                               placeholder="Hỏi AI cách dùng web, đấu giá, tài sản..."
+                               onkeydown="if(event.key==='Enter') window.AlmisAiChat.sendFromWidget()" />
+                        <button type="button" id="almisWidgetSendBtn" class="btn btn-gold fw-bold" onclick="window.AlmisAiChat.sendFromWidget()">
+                            <i class="bi bi-send-fill"></i>
+                        </button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="p-4 text-center" style="background: #070B14;">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                         style="width: 58px; height: 58px; background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.4);">
+                        <i class="bi bi-lock-fill text-warning fs-4"></i>
+                    </div>
+                    <h6 class="fw-bold text-white mb-2">Vui Lòng Đăng Nhập Để Chat</h6>
+                    <p class="text-muted small mb-3">
+                        Chỉ thành viên đã đăng nhập hệ thống <strong>ALMIS</strong> mới xem được trợ lý và gửi tin nhắn trò chuyện.
+                    </p>
+                    <div class="d-grid gap-2">
+                        <a asp-controller="Account" asp-action="Login" class="btn btn-gold btn-sm rounded-pill fw-bold py-2">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Đăng Nhập Để Chat
+                        </a>
+                        <a asp-controller="Account" asp-action="Register" class="btn v22-btn-ghost btn-sm rounded-pill py-2">
+                            <i class="bi bi-person-plus me-1 text-warning"></i> Đăng Ký Tài Khoản Mới
+                        </a>
+                    </div>
+                </div>
+            }
         </div>
 
-        <button type="button" id="almisFloatingChatBtn" onclick="window.AlmisGlobalChat.toggleWidget()"
+        <button type="button" id="almisFloatingChatBtn" onclick="window.AlmisAiChat.toggleWidget()"
                 class="btn btn-gold rounded-pill px-3 py-2 shadow-lg d-flex align-items-center gap-2 ms-auto"
                 style="box-shadow: 0 6px 24px rgba(212, 175, 55, 0.45);">
-            <i class="bi bi-chat-dots-fill fs-5"></i>
-            <span class="fw-bold">Chat Chung</span>
-            <span id="almisUnreadBadge" class="badge bg-danger rounded-pill" style="display: none;">0</span>
+            <i class="bi @(User.Identity?.IsAuthenticated == true ? "bi-robot" : "bi-lock-fill") fs-5"></i>
+            <span class="fw-bold">Trợ Lý AI</span>
+            <span class="@(User.Identity?.IsAuthenticated == true ? "bg-success" : "bg-dark") rounded-circle d-inline-block" style="width: 8px; height: 8px;" title="@(User.Identity?.IsAuthenticated == true ? "Trực tuyến 24/7" : "Cần đăng nhập")"></span>
         </button>
     </div>
 
-    <!-- Bootstrap 5 & SignalR Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
     <script>
         (function () {
+            const sbKey = 'almis_v22_sidebar_expanded';
+            try {
+                if (localStorage.getItem(sbKey) === '1') {
+                    document.body.classList.add('sidebar-expanded');
+                }
+            } catch { }
+            window.AlmisSidebar = {
+                toggle: function () {
+                    const expanded = document.body.classList.toggle('sidebar-expanded');
+                    try { localStorage.setItem(sbKey, expanded ? '1' : '0'); } catch { }
+                }
+            };
+        })();
+
+        (function () {
+            const isAuthenticated = @(User.Identity?.IsAuthenticated == true ? "true" : "false");
+            const storageKey = 'almis_ai_chat_' + @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "guest"));
+            let isOpen = false;
+            let isSending = false;
+            let initialized = false;
+            let messages = [];
+
             function escapeHtml(str) {
-                if (!str) return '';
+                if (str === null || str === undefined) return '';
                 return String(str)
                     .replace(/&/g, '&amp;')
                     .replace(/</g, '&lt;')
@@ -431,152 +835,286 @@
                     .replace(/'/g, '&#39;');
             }
 
-            function roleBadgeHtml(role) {
-                if (role === 'ADMIN') return '<span class="badge bg-danger ms-1" style="font-size:0.65rem;">ADMIN</span>';
-                if (role === 'MODERATOR') return '<span class="badge bg-info text-dark ms-1" style="font-size:0.65rem;">HỘI ĐỒNG</span>';
-                return '';
+            function formatAiAnswer(str) {
+                let html = escapeHtml(str);
+                html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong class="text-warning">$1</strong>');
+                html = html.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+                html = html.replace(/`([^`\n]+)`/g, '<code class="text-warning bg-dark px-1 rounded">$1</code>');
+                html = html.replace(/\r?\n/g, '<br>');
+                return html;
             }
 
-            function renderWidgetItem(m) {
-                return '<div class="mb-2 p-2 rounded-3" style="background: rgba(19, 30, 51, 0.85); border: 1px solid rgba(212, 175, 55, 0.14);">' +
-                    '<div class="d-flex justify-content-between align-items-center">' +
-                        '<div><strong class="text-warning">' + escapeHtml(m.tenNguoiGui) + '</strong>' + roleBadgeHtml(m.vaiTro) + '</div>' +
-                        '<small class="text-white-50" style="font-size:0.7rem;">' + escapeHtml(m.thoiGian) + '</small>' +
-                    '</div>' +
-                    '<div class="text-light mt-1" style="word-break: break-word;">' + escapeHtml(m.noiDung) + '</div>' +
-                '</div>';
+            function safeInternalUrl(url) {
+                if (!url || typeof url !== 'string') return '#';
+                return (url.startsWith('/') && !url.startsWith('//')) ? escapeHtml(url) : '#';
             }
 
-            function renderPageItem(m) {
-                return '<div class="mb-3 p-3 rounded-3" style="background: rgba(19, 30, 51, 0.85); border: 1px solid rgba(212, 175, 55, 0.15);">' +
-                    '<div class="d-flex justify-content-between align-items-center mb-1">' +
-                        '<div class="d-flex align-items-center gap-2 flex-wrap">' +
-                            '<strong class="text-warning">' + escapeHtml(m.tenNguoiGui) + '</strong>' +
-                            roleBadgeHtml(m.vaiTro) +
-                            '<span class="badge bg-dark border border-warning border-opacity-50 text-warning" style="font-size: 0.7rem;">' + escapeHtml(m.diemTinNhiem) + '/7 ⭐</span>' +
+            function loadStoredMessages() {
+                try {
+                    const raw = sessionStorage.getItem(storageKey);
+                    if (!raw) return [];
+                    const parsed = JSON.parse(raw);
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch {
+                    return [];
+                }
+            }
+
+            function saveStoredMessages() {
+                try {
+                    if (messages.length > 24) {
+                        messages = messages.slice(messages.length - 24);
+                    }
+                    sessionStorage.setItem(storageKey, JSON.stringify(messages));
+                } catch { }
+            }
+
+            function renderMessages(isPageMode) {
+                const container = document.getElementById(isPageMode ? 'aiPageMessages' : 'almisWidgetMessages');
+                if (!container) return;
+
+                if (!messages || messages.length === 0) {
+                    container.innerHTML = '<div class="text-center text-white-50 small py-4">Đang kết nối Trợ Lý AI...</div>';
+                    return;
+                }
+
+                const lastAiIdx = (() => {
+                    for (let i = messages.length - 1; i >= 0; i--) {
+                        if (messages[i].role === 'assistant' && !messages[i].pending) return i;
+                    }
+                    return -1;
+                })();
+
+                const html = messages.map((m, idx) => {
+                    if (m.role === 'user') {
+                        return '<div class="d-flex justify-content-end mb-2">' +
+                            '<div class="p-2 px-3 rounded-3 text-dark fw-semibold" style="max-width: 85%; background: linear-gradient(135deg, #FDE047, #D4AF37); word-break: break-word;">' +
+                                escapeHtml(m.text).replace(/\r?\n/g, '<br>') +
+                            '</div>' +
+                        '</div>';
+                    }
+
+                    if (m.pending) {
+                        return '<div class="d-flex justify-content-start mb-2">' +
+                            '<div class="p-2 px-3 rounded-3 text-white-50" style="background: rgba(19, 30, 51, 0.9); border: 1px solid rgba(212, 175, 55, 0.25);">' +
+                                '<i class="bi bi-stars text-warning me-1"></i> Trợ Lý AI đang phân tích...' +
+                            '</div>' +
+                        '</div>';
+                    }
+
+                    let actionsHtml = '';
+                    if (Array.isArray(m.actions) && m.actions.length > 0) {
+                        actionsHtml = '<div class="d-flex flex-wrap gap-1 mt-2">' +
+                            m.actions.map(a =>
+                                '<a href="' + safeInternalUrl(a.url) + '" class="btn btn-outline-warning btn-sm rounded-pill py-0 px-2" style="font-size: 0.74rem;">' +
+                                    '<i class="bi bi-box-arrow-up-right me-1"></i>' + escapeHtml(a.label) +
+                                '</a>'
+                            ).join('') +
+                        '</div>';
+                    }
+
+                    let suggestionsHtml = '';
+                    if (idx === lastAiIdx && Array.isArray(m.suggestions) && m.suggestions.length > 0) {
+                        suggestionsHtml = '<div class="d-flex flex-wrap gap-1 mt-2 pt-2 border-top border-secondary border-opacity-25">' +
+                            m.suggestions.map(s =>
+                                '<button type="button" class="btn btn-dark border-secondary text-light btn-sm rounded-pill py-0 px-2 almis-ai-chip" data-ai-prompt="' + escapeHtml(s) + '" style="font-size: 0.73rem;">' +
+                                    escapeHtml(s) +
+                                '</button>'
+                            ).join('') +
+                        '</div>';
+                    }
+
+                    const badge = m.source === 'Gemini + ALMIS'
+                        ? '<span class="badge bg-info text-dark ms-1" style="font-size: 0.62rem;">Gemini AI</span>'
+                        : '<span class="badge bg-warning text-dark ms-1" style="font-size: 0.62rem;">AI ALMIS</span>';
+
+                    return '<div class="d-flex justify-content-start mb-2">' +
+                        '<div class="' + (isPageMode ? 'p-3' : 'p-2 px-3') + ' rounded-3 text-light" style="max-width: 92%; background: rgba(19, 30, 51, 0.92); border: 1px solid rgba(212, 175, 55, 0.25); word-break: break-word;">' +
+                            '<div class="d-flex justify-content-between align-items-center mb-1 gap-2">' +
+                                '<small class="text-warning fw-bold"><i class="bi bi-robot me-1"></i>Trợ Lý AI ' + badge + '</small>' +
+                                '<small class="text-white-50" style="font-size: 0.68rem;">' + escapeHtml(m.time || '') + '</small>' +
+                            '</div>' +
+                            '<div style="line-height: 1.5;">' + formatAiAnswer(m.text) + '</div>' +
+                            actionsHtml +
+                            suggestionsHtml +
                         '</div>' +
-                        '<small class="text-white-50">' + escapeHtml(m.thoiGian) + '</small>' +
-                    '</div>' +
-                    '<div class="text-light" style="word-break: break-word;">' + escapeHtml(m.noiDung) + '</div>' +
-                '</div>';
+                    '</div>';
+                }).join('');
+
+                container.innerHTML = html;
+                container.scrollTop = container.scrollHeight;
             }
 
-            let isOpen = false;
-            let historyLoaded = false;
-            let unreadCount = 0;
+            function renderAll() {
+                renderMessages(false);
+                renderMessages(true);
+            }
 
-            const hub = new signalR.HubConnectionBuilder()
-                .withUrl('/generalChatHub')
-                .withAutomaticReconnect()
-                .build();
+            function nowTimeString() {
+                return new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+            }
 
-            function loadWidgetHistory() {
-                if (historyLoaded) return;
-                historyLoaded = true;
-                fetch('/Chat/History?take=40')
-                    .then(r => r.json())
-                    .then(items => {
-                        const box = document.getElementById('almisWidgetMessages');
-                        if (!box) return;
-                        if (!items || items.length === 0) {
-                            box.innerHTML = '<div id="almisWidgetEmpty" class="text-center text-white-50 small py-4">Chưa có tin nhắn nào. Hãy gửi lời chào!</div>';
-                        } else {
-                            box.innerHTML = items.map(renderWidgetItem).join('');
-                            box.scrollTop = box.scrollHeight;
-                        }
-                    })
-                    .catch(() => {
-                        const box = document.getElementById('almisWidgetMessages');
-                        if (box) box.innerHTML = '<div class="text-danger small text-center py-3">Không tải được lịch sử chat.</div>';
+            async function requestWelcomeIfNeeded(initialData) {
+                if (!isAuthenticated) return;
+                if (initialized && messages.length > 0) {
+                    renderAll();
+                    return;
+                }
+                initialized = true;
+                messages = loadStoredMessages();
+                if (messages.length > 0) {
+                    renderAll();
+                    return;
+                }
+
+                if (initialData && initialData.answer) {
+                    messages.push({
+                        role: 'assistant',
+                        text: initialData.answer,
+                        source: initialData.source || 'ALMIS-AI',
+                        actions: initialData.actions || [],
+                        suggestions: initialData.suggestions || [],
+                        time: nowTimeString()
                     });
+                    saveStoredMessages();
+                    renderAll();
+                    return;
+                }
+
+                try {
+                    const res = await fetch('/Chat/AskAi', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ question: '', currentPath: window.location.pathname, history: [] })
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+                    messages.push({
+                        role: 'assistant',
+                        text: data.answer || 'Xin chào! Tôi là Trợ Lý AI ALMIS.',
+                        source: data.source || 'ALMIS-AI',
+                        actions: data.actions || [],
+                        suggestions: data.suggestions || [],
+                        time: nowTimeString()
+                    });
+                    saveStoredMessages();
+                } catch {
+                    messages.push({
+                        role: 'assistant',
+                        text: 'Xin chào! Tôi là **Trợ Lý AI ALMIS**. Hãy hỏi tôi bất cứ điều gì về cách dùng web, đấu giá SignalR hoặc tài sản đang mở thầu.',
+                        source: 'ALMIS-AI',
+                        actions: [{ label: 'Sảnh Đấu Thầu', url: '/Auction' }],
+                        suggestions: ['Đang có phiên nào đấu giá?', 'Cách đấu giá SignalR & Anti-Sniping'],
+                        time: nowTimeString()
+                    });
+                }
+                renderAll();
             }
 
-            hub.on('UpdateOnlineCount', count => {
-                document.querySelectorAll('.almis-global-online-count').forEach(el => {
-                    el.innerText = count;
-                });
-            });
+            async function sendQuestion(text) {
+                if (!isAuthenticated) return false;
+                const clean = (text || '').trim();
+                if (!clean || isSending) return false;
 
-            hub.on('ReceiveGlobalChatError', msg => {
-                alert(msg);
-            });
-
-            hub.on('ReceiveGlobalMessage', m => {
-                const wBox = document.getElementById('almisWidgetMessages');
-                if (wBox && historyLoaded) {
-                    const emptyW = document.getElementById('almisWidgetEmpty');
-                    if (emptyW) emptyW.remove();
-                    wBox.insertAdjacentHTML('beforeend', renderWidgetItem(m));
-                    wBox.scrollTop = wBox.scrollHeight;
+                if (messages.length === 0) {
+                    await requestWelcomeIfNeeded(null);
                 }
 
-                const pBox = document.getElementById('globalPageMessages');
-                if (pBox) {
-                    const emptyP = document.getElementById('emptyGlobalPageNote');
-                    if (emptyP) emptyP.remove();
-                    pBox.insertAdjacentHTML('beforeend', renderPageItem(m));
-                    pBox.scrollTop = pBox.scrollHeight;
-                }
+                isSending = true;
+                const recentHistory = messages
+                    .filter(m => !m.pending)
+                    .slice(-6)
+                    .map(m => ({ role: m.role, text: m.text }));
 
-                if (!isOpen && !pBox) {
-                    unreadCount++;
-                    const badge = document.getElementById('almisUnreadBadge');
-                    if (badge) {
-                        badge.innerText = unreadCount > 99 ? '99+' : unreadCount;
-                        badge.style.display = 'inline-block';
-                    }
+                messages.push({ role: 'user', text: clean, time: nowTimeString() });
+                messages.push({ role: 'assistant', pending: true });
+                renderAll();
+
+                try {
+                    const res = await fetch('/Chat/AskAi', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            question: clean,
+                            currentPath: window.location.pathname,
+                            history: recentHistory
+                        })
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+                    messages = messages.filter(m => !m.pending);
+                    messages.push({
+                        role: 'assistant',
+                        text: data.answer || 'Xin lỗi, tôi chưa xử lý được câu hỏi này.',
+                        source: data.source || 'ALMIS-AI',
+                        actions: data.actions || [],
+                        suggestions: data.suggestions || [],
+                        time: nowTimeString()
+                    });
+                    saveStoredMessages();
+                } catch {
+                    messages = messages.filter(m => !m.pending);
+                    messages.push({
+                        role: 'assistant',
+                        text: 'Kết nối tới Trợ Lý AI tạm thời gián đoạn. Bạn vui lòng thử lại sau vài giây nhé!',
+                        source: 'ALMIS-AI',
+                        actions: [],
+                        suggestions: ['Đang có phiên nào đấu giá?'],
+                        time: nowTimeString()
+                    });
+                } finally {
+                    isSending = false;
+                    renderAll();
                 }
+                return true;
+            }
+
+            document.addEventListener('click', function (e) {
+                const chip = e.target.closest('.almis-ai-chip');
+                if (!chip) return;
+                const prompt = chip.getAttribute('data-ai-prompt');
+                if (prompt) sendQuestion(prompt);
             });
 
-            hub.start()
-                .then(() => {
-                    const st = document.getElementById('globalPageStatusBadge');
-                    if (st) {
-                        st.className = 'badge bg-success px-3 py-2 rounded-pill';
-                        st.innerText = 'Đã kết nối Real-time';
-                    }
-                })
-                .catch(err => {
-                    console.error('GeneralChatHub error:', err);
-                    const st = document.getElementById('globalPageStatusBadge');
-                    if (st) {
-                        st.className = 'badge bg-danger px-3 py-2 rounded-pill';
-                        st.innerText = 'Mất kết nối';
-                    }
-                });
-
-            window.AlmisGlobalChat = {
+            window.AlmisAiChat = {
                 toggleWidget: function () {
                     const box = document.getElementById('almisFloatingChatBox');
                     if (!box) return;
                     isOpen = !isOpen;
                     box.style.display = isOpen ? 'block' : 'none';
                     if (isOpen) {
-                        unreadCount = 0;
-                        const badge = document.getElementById('almisUnreadBadge');
-                        if (badge) badge.style.display = 'none';
-                        loadWidgetHistory();
-                        const wBox = document.getElementById('almisWidgetMessages');
-                        if (wBox) wBox.scrollTop = wBox.scrollHeight;
+                        requestWelcomeIfNeeded(null);
+                        const input = document.getElementById('almisWidgetInput');
+                        if (input) input.focus();
                     }
                 },
+                initPage: function (initialData) {
+                    requestWelcomeIfNeeded(initialData);
+                },
+                reset: function () {
+                    try { sessionStorage.removeItem(storageKey); } catch { }
+                    initialized = false;
+                    messages = [];
+                    requestWelcomeIfNeeded(null);
+                },
                 send: function (text) {
-                    if (!text) return false;
-                    if (hub.state !== signalR.HubConnectionState.Connected) {
-                        alert('Kết nối Chat Chung chưa sẵn sàng, vui lòng thử lại sau vài giây!');
-                        return false;
-                    }
-                    hub.invoke('SendGlobalMessage', text).catch(err => console.error('SendGlobalMessage error:', err));
-                    return true;
+                    return sendQuestion(text);
                 },
                 sendFromWidget: function () {
                     const input = document.getElementById('almisWidgetInput');
-                    if (!input) return;
+                    if (!input || isSending) return;
                     const text = input.value.trim();
                     if (!text) return;
-                    if (this.send(text)) {
-                        input.value = '';
-                    }
+                    input.value = '';
+                    sendQuestion(text);
+                },
+                sendFromPage: function () {
+                    const input = document.getElementById('aiPageInput');
+                    if (!input || isSending) return;
+                    const text = input.value.trim();
+                    if (!text) return;
+                    input.value = '';
+                    sendQuestion(text);
                 }
             };
         })();

@@ -11,9 +11,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 builder.Services.AddSignalR();
 
-// ĐĂNG KÝ SERVICE AI CỐ VẤN RỦI RO & BƯỚC GIÁ
+// ĐĂNG KÝ SERVICE AI CỐ VẤN RỦI RO & BƯỚC GIÁ + TRỢ LÝ AI SÀN ALMIS
 builder.Services.AddScoped<IAiAuctionAdvisorService, AiAuctionAdvisorService>();
 builder.Services.AddScoped<IEmailSenderService, EmailSenderService>();
+builder.Services.AddHttpClient<IAlmisAiAssistantService, AlmisAiAssistantService>();
 
 // CẤU HÌNH KẾT NỐI DATABASE THẬT SQL SERVER
 builder.Services.AddDbContext<EscrowDbContext>(options =>
@@ -156,6 +157,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+app.UseStatusCodePagesWithReExecute("/Home/NotFoundPage");
 
 // CHUYỂN HƯỚNG SANG MÔ HÌNH HỆ THỐNG THÔNG TIN DOANH NGHIỆP THUẦN TÚY (BỎ MIDDLEWARE ATTT FAKE IP)
 // app.UseMiddleware<IpSecurityMiddleware>();
@@ -165,9 +167,8 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// MAP SIGNALR AUCTION HUB & GENERAL CHAT HUB REAL-TIME
+// MAP SIGNALR AUCTION HUB REAL-TIME
 app.MapHub<AuctionHub>("/auctionHub");
-app.MapHub<GeneralChatHub>("/generalChatHub");
 
 app.MapControllerRoute(
     name: "default",

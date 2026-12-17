@@ -486,6 +486,7 @@ namespace SanGiaoDichTrungGian.Models
         [Range(1, 7)]
         public int DiemTinNhiem { get; set; } = 5;
 
+        [Column(TypeName = "decimal(18,2)")]
         public decimal HanMucKhaDung { get; set; } = 20000000m; // Mặc định 20 triệu ảo
 
         [Column(TypeName = "decimal(18,2)")]
