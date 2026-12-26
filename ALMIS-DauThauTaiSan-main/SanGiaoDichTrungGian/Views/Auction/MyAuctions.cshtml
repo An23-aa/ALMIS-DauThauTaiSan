@@ -7,7 +7,7 @@
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
         <div>
             <h3 class="fw-bold text-white mb-1"><i class="bi bi-collection-fill text-warning me-2"></i>Hồ Sơ Tài Sản Của Tôi</h3>
-            <p class="text-white-50 mb-0">Theo dõi tiến độ thẩm duyệt hồ sơ xuất xứ tài sản và kết quả các phiên đấu thầu thanh lý.</p>
+            <p class="text-white-50 mb-0">Theo dõi tiến độ thẩm duyệt hồ sơ xuất xứ tài sản và kết quả các phiên đấu giá thanh lý.</p>
         </div>
         <a asp-action="Create" class="btn btn-gold rounded-pill px-4 py-2 fw-bold shadow">
             <i class="bi bi-plus-circle me-1"></i> Lập Hồ Sơ Mới
@@ -51,8 +51,20 @@
                 <div class="col-lg-6">
                     <div class="v22-card overflow-hidden h-100 d-flex flex-column">
                         <div class="card-header p-3 d-flex justify-content-between align-items-center" style="background: rgba(4, 7, 13, 0.72); border-bottom: 1px solid rgba(212, 175, 55, 0.18);">
-                            <span class="fw-bold text-warning">Tài Sản #@item.MaPhien - @item.DanhMuc</span>
-                            @if (item.TrangThaiKiemDuyet == "DA_DUYET_LEN_SAN")
+                            <span class="fw-bold text-warning">TS#@item.MaTaiSan • Phiên #@item.MaPhien (Lần @item.LanDauGia) - @item.DanhMuc</span>
+                            @if (item.TrangThai == "HOAN_TAT")
+                            {
+                                <span class="badge bg-success px-3 py-2 rounded-pill"><i class="bi bi-patch-check-fill me-1"></i> ĐÃ THANH LÝ HOÀN TẤT</span>
+                            }
+                            else if (item.TrangThai == "CHO_GIAO_NHAN")
+                            {
+                                <span class="badge bg-warning text-dark px-3 py-2 rounded-pill"><i class="bi bi-truck me-1"></i> CHỜ BÀN GIAO & NGHIỆM THU</span>
+                            }
+                            else if (item.TrangThai == "THAT_BAI_KHONG_NGUOI_MUA" || item.TrangThai == "THAT_BAI_BUNG_KEO")
+                            {
+                                <span class="badge bg-danger px-3 py-2 rounded-pill"><i class="bi bi-arrow-repeat me-1"></i> @(item.TrangThai == "THAT_BAI_BUNG_KEO" ? "THẤT BẠI (BỎ THẦU)" : "HẾT GIỜ KHÔNG CÓ GIÁ")</span>
+                            }
+                            else if (item.TrangThaiKiemDuyet == "DA_DUYET_LEN_SAN")
                             {
                                 <span class="badge bg-success px-3 py-2 rounded-pill"><i class="bi bi-check-circle-fill me-1"></i> ĐÃ PHÊ DUYỆT MỞ ĐẤU GIÁ</span>
                             }
@@ -69,8 +81,9 @@
                         <div class="p-4 text-white d-flex flex-column flex-grow-1">
                             <h5 class="fw-bold text-warning mb-2">@item.TieuDe</h5>
                             <p class="small text-white-50 mb-3">
-                                Giá khởi điểm thẩm định: <strong class="text-danger">@item.GiaKhoiDiem.ToString("N0") VNĐ</strong>
-                                | Yêu cầu tín nhiệm đối tác: <strong class="text-warning">@item.DiemTinNhiemYeuCau/7 ⭐</strong>
+                                Giá khởi điểm: <strong class="text-danger">@item.GiaKhoiDiem.ToString("N0") VNĐ</strong>
+                                | Giá hiện tại: <strong class="text-warning">@item.GiaHienTai.ToString("N0") VNĐ</strong>
+                                | Yêu cầu: <strong class="text-warning">@item.DiemTinNhiemYeuCau/7 ⭐</strong>
                             </p>
 
                             <div class="p-3 rounded-3 mb-3" style="background: rgba(255,255,255,0.05); border: 1px dashed rgba(212,175,55,0.3);">
@@ -88,18 +101,57 @@
                                 }
                             </div>
 
-                            <div class="d-flex gap-2 mt-auto">
-                                @if (item.TrangThaiKiemDuyet == "DA_DUYET_LEN_SAN")
+                            <div class="d-flex flex-column gap-2 mt-auto">
+                                <div class="d-flex gap-2">
+                                    @if (item.TrangThaiKiemDuyet == "DA_DUYET_LEN_SAN")
+                                    {
+                                        <a asp-action="Room" asp-route-id="@item.MaPhien" class="btn gold-shimmer-btn flex-grow-1 rounded-pill fw-bold">
+                                            <i class="bi bi-door-open me-1"></i> Vào Phòng Đấu Giá
+                                        </a>
+                                        @if (item.TrangThai == "CHO_GIAO_NHAN" || item.TrangThai == "HOAN_TAT")
+                                        {
+                                            <a asp-action="Delivery" asp-route-id="@item.MaPhien" class="btn btn-outline-warning rounded-pill fw-bold px-3">
+                                                <i class="bi bi-truck me-1"></i> Bàn Giao
+                                            </a>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-outline-light w-100 rounded-pill small" disabled>
+                                            <i class="bi bi-shield-check me-1"></i> Đang trong quy trình thẩm định hồ sơ kỹ thuật
+                                        </button>
+                                    }
+                                </div>
+
+                                @if (item.TaiSan?.TrangThaiTaiSan == "CO_THE_DAU_LAI" && (item.TrangThai == "THAT_BAI_KHONG_NGUOI_MUA" || item.TrangThai == "THAT_BAI_BUNG_KEO" || item.TrangThaiKiemDuyet == "TU_CHOI"))
                                 {
-                                    <a asp-action="Room" asp-route-id="@item.MaPhien" class="btn gold-shimmer-btn w-100 rounded-pill fw-bold">
-                                        <i class="bi bi-door-open me-1"></i> Vào Phòng Đấu Giá / Đấu Thầu
-                                    </a>
-                                }
-                                else
-                                {
-                                    <button class="btn btn-outline-light w-100 rounded-pill small" disabled>
-                                        <i class="bi bi-shield-check me-1"></i> Đang trong quy trình thẩm định hồ sơ kỹ thuật
+                                    <button type="button" class="btn btn-sm btn-outline-info rounded-pill fw-bold w-100"
+                                            data-bs-toggle="collapse" data-bs-target="#reauction-@item.MaPhien">
+                                        <i class="bi bi-arrow-repeat me-1"></i> Tổ Chức Đấu Giá Lại (Lần @(item.LanDauGia + 1))
                                     </button>
+                                    <div class="collapse mt-2" id="reauction-@item.MaPhien">
+                                        <form asp-action="ReAuction" method="post" class="p-3 rounded-3" style="background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.3);">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="maTaiSan" value="@item.MaTaiSan" />
+                                            <div class="row g-2 mb-2">
+                                                <div class="col-4">
+                                                    <label class="small text-muted">Giá khởi điểm mới</label>
+                                                    <input type="number" name="giaKhoiDiem" class="form-control form-control-sm" value="@((long)item.GiaKhoiDiem)" min="10000" required />
+                                                </div>
+                                                <div class="col-4">
+                                                    <label class="small text-muted">Bước giá tối thiểu</label>
+                                                    <input type="number" name="buocGiaToiThieu" class="form-control form-control-sm" value="@((long)item.BuocGiaToiThieu)" min="10000" required />
+                                                </div>
+                                                <div class="col-4">
+                                                    <label class="small text-muted">Thời lượng (Giờ)</label>
+                                                    <input type="number" name="thoiLuongGio" class="form-control form-control-sm" value="@item.ThoiLuongGio" min="1" max="720" required />
+                                                </div>
+                                            </div>
+                                            <button type="submit" class="btn btn-info btn-sm w-100 rounded-pill fw-bold text-dark">
+                                                <i class="bi bi-send-check me-1"></i> Gửi Hội Đồng Thẩm Định Lần @(item.LanDauGia + 1)
+                                            </button>
+                                        </form>
+                                    </div>
                                 }
                             </div>
                         </div>

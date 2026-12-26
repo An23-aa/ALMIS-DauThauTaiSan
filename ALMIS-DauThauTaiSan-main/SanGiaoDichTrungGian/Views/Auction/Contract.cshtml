@@ -1,0 +1,167 @@
+@model SanGiaoDichTrungGian.Models.AuctionDeliveryViewModel
+@{
+    ViewData["Title"] = "Hợp Đồng Mua Bán Tài Sản Thanh Lý • Phiên #" + Model.Phien.MaPhien;
+    string contractCode = Model.KetQua?.MaHopDongNoiBo ?? $"HD-ALMIS-{DateTime.UtcNow:yyyy}-{Model.Phien.MaPhien:D4}";
+    decimal price = Model.KetQua?.GiaChot ?? Model.Phien.GiaHienTai;
+}
+
+<style>
+    @@media print {
+        .v22-sidebar, .v22-topbar, .v22-footer, .almis-ai-fab, .no-print, nav[aria-label="breadcrumb"] {
+            display: none !important;
+        }
+        .v22-shell, .v22-main {
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #fff !important;
+        }
+        .contract-paper {
+            background: #fff !important;
+            color: #111827 !important;
+            border: 1px solid #cbd5e1 !important;
+            box-shadow: none !important;
+        }
+        .contract-paper * {
+            color: #111827 !important;
+        }
+    }
+</style>
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a asp-action="Index">Sảnh Đấu Giá</a></li>
+                        <li class="breadcrumb-item"><a asp-action="Delivery" asp-route-id="@Model.Phien.MaPhien">Bàn Giao Phiên #@Model.Phien.MaPhien</a></li>
+                        <li class="breadcrumb-item active">Hợp Đồng Kinh Tế</li>
+                    </ol>
+                </nav>
+                <div class="d-flex gap-2">
+                    <a asp-action="Delivery" asp-route-id="@Model.Phien.MaPhien" class="btn v22-btn-ghost rounded-pill px-3">
+                        <i class="bi bi-arrow-left me-1"></i> Về Trang Giao Nhận &amp; Khiếu Nại
+                    </a>
+                    <button type="button" onclick="window.print()" class="btn btn-gold rounded-pill px-4 fw-bold">
+                        <i class="bi bi-printer-fill me-1"></i> In / Xuất PDF Hợp Đồng
+                    </button>
+                </div>
+            </div>
+
+            <div class="card v22-card v22-card-static p-4 p-md-5 contract-paper">
+                <div class="text-center border-bottom border-secondary border-opacity-50 pb-4 mb-4">
+                    <div class="small text-uppercase fw-bold text-warning mb-1">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+                    <div class="small text-muted mb-3">Độc lập - Tự do - Hạnh phúc</div>
+                    <h2 class="fw-bold text-white mb-2">HỢP ĐỒNG MUA BÁN TÀI SẢN THANH LÝ</h2>
+                    <div class="text-gold-pure fw-bold">Số Hợp Đồng: <code>@contractCode</code></div>
+                    <div class="small text-muted mt-1">
+                        Căn cứ kết quả Phiên Đấu Giá Thanh Lý #@Model.Phien.MaPhien (Tài sản TS#@Model.Phien.MaTaiSan - Lần @Model.Phien.LanDauGia) ngày @((Model.KetQua?.NgayChotPhien ?? Model.Phien.ThoiDiemKetThuc).ToLocalTime().ToString("dd/MM/yyyy HH:mm"))
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <div class="v22-panel p-3 h-100">
+                            <h6 class="fw-bold text-gold-pure text-uppercase mb-2">Bên A (Đơn Vị Thanh Lý / Chủ Tài Sản)</h6>
+                            <p class="mb-1 text-white"><strong>Đại diện:</strong> @(Model.Phien.NguoiBan?.HoVaTen ?? "Chủ tài sản")</p>
+                            <p class="mb-1 text-muted small"><strong>Email:</strong> @(Model.Phien.NguoiBan?.Email)</p>
+                            <p class="mb-0 text-muted small"><strong>Điện thoại:</strong> @(Model.Phien.NguoiBan?.SoDienThoai ?? "Nội bộ doanh nghiệp")</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="v22-panel p-3 h-100">
+                            <h6 class="fw-bold text-gold-pure text-uppercase mb-2">Bên B (Đối Tác Trúng Đấu Giá • Hạng @(Model.KetQua?.ThuTuUuTien ?? 1))</h6>
+                            @if (Model.Phien.NguoiThangCuoc != null)
+                            {
+                                <p class="mb-1 text-white"><strong>Đại diện:</strong> @Model.Phien.NguoiThangCuoc.HoVaTen</p>
+                                <p class="mb-1 text-muted small"><strong>Email:</strong> @Model.Phien.NguoiThangCuoc.Email</p>
+                                <p class="mb-0 text-muted small"><strong>Điện thoại:</strong> @Model.Phien.NguoiThangCuoc.SoDienThoai</p>
+                            }
+                            else
+                            {
+                                <p class="mb-0 text-danger small">Chưa xác định đối tác thắng cuộc hoặc phiên đã hủy.</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="v22-panel p-4 mb-4">
+                    <h6 class="fw-bold text-white mb-3"><i class="bi bi-box-seam text-warning me-2"></i>Điều 1: Thông Tin Tài Sản &amp; Giá Trị Hợp Đồng</h6>
+                    <table class="table table-borderless text-white mb-0 small">
+                        <tr>
+                            <td class="text-muted" style="width: 32%;">Tên tài sản thanh lý:</td>
+                            <td class="fw-bold">@Model.Phien.TieuDe</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Danh mục / Mã tài sản:</td>
+                            <td>@Model.Phien.DanhMuc (<code>TS#@Model.Phien.MaTaiSan</code>)</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Giá trúng đấu giá gốc (Lịch sử đấu giá bất biến):</td>
+                            <td class="fs-5 fw-bold text-gold-pure">@price.ToString("N0") VNĐ</td>
+                        </tr>
+                        @if (Model.KetQua?.TrangThaiDieuChinhGia == "DA_DONG_THUAN" && Model.KetQua.GiaThucTeThanhToan.HasValue)
+                        {
+                            <tr>
+                                <td class="text-muted">Phụ lục điều chỉnh thực thu (Hội đồng &amp; 2 bên phê duyệt):</td>
+                                <td>
+                                    <span class="fs-5 fw-bold text-info">@Model.KetQua.GiaThucTeThanhToan.Value.ToString("N0") VNĐ</span>
+                                    <div class="small text-muted mt-1">Lý do phụ lục: @Model.KetQua.LyDoDieuChinhGia</div>
+                                </td>
+                            </tr>
+                        }
+                        else if (Model.KetQua?.TrangThaiDieuChinhGia == "CHO_HOI_DONG_DUYET" && Model.KetQua.GiaThucTeThanhToan.HasValue)
+                        {
+                            <tr>
+                                <td class="text-muted">Phụ lục giảm giá đang chờ Hội đồng kiểm tra:</td>
+                                <td>
+                                    <span class="badge bg-warning text-dark">Đề xuất @Model.KetQua.GiaThucTeThanhToan.Value.ToString("N0") VNĐ đang chờ Ban Giám đốc / Hội đồng duyệt chống thông đồng (chưa có hiệu lực)</span>
+                                </td>
+                            </tr>
+                        }
+                        <tr>
+                            <td class="text-muted">Trạng thái thanh toán B2B:</td>
+                            <td>
+                                @if (Model.KetQua?.DaXacNhanThanhToan == true)
+                                {
+                                    <span class="badge bg-success">Đã xác nhận chuyển khoản (@Model.KetQua.MaGiaoDichThanhToan)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">Chờ Bên A xác nhận đối soát UNC</span>
+                                }
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="v22-panel p-4 mb-4 small text-muted">
+                    <h6 class="fw-bold text-white mb-2"><i class="bi bi-journal-text text-warning me-2"></i>Điều 2: Quyền Lợi, Nghĩa Vụ &amp; Cơ Chế Tín Nhiệm (1 – 7 ⭐)</h6>
+                    <ol class="mb-0 ps-3 d-flex flex-column gap-2">
+                        <li>Bên A cam kết bàn giao đúng tài sản thanh lý kèm toàn bộ chứng từ pháp lý gốc đã thẩm định; Bên B cam kết thanh toán đúng giá chốt và nghiệm thu nhận hàng đúng hẹn.</li>
+                        <li>Sau khi ký kết và hoàn tất giao nhận thực tế tại trang Bàn giao (kèm bản scan Hợp đồng có chữ ký 2 bên), Hội đồng thẩm định sẽ phê duyệt nâng <strong>+1 ⭐ tín nhiệm</strong> (tối đa 7 ⭐) cho cả hai bên.</li>
+                        <li>Mọi phụ lục điều chỉnh giảm giá thực thu do hư hỏng vận chuyển phải kèm bằng chứng thực tế, được 2 bên thống nhất và bắt buộc qua Ban Giám đốc / Hội đồng thẩm định doanh nghiệp phê duyệt mới có hiệu lực (chống thông đồng hạ giá gây thất thoát).</li>
+                        <li>Nếu một trong hai bên vi phạm cam kết (từ chối ký/bỏ nhận hoặc giao tài sản sai mô tả hồ sơ), bên còn lại được quyền tải lên minh chứng khiếu nại để Hội đồng kiểm tra và áp dụng chế tài cố định <strong>-2 ⭐</strong> (xuống từ 2 ⭐ hoặc vi phạm lần 2 sẽ bị khóa vĩnh viễn vào Blacklist). Hội đồng thẩm định có thể kích hoạt chuyển giao quyền mua cho Đối tác kế cận (Hạng 2) hoặc mở khóa tài sản để đấu giá lại.</li>
+                    </ol>
+                </div>
+
+                <div class="row text-center mt-4 pt-3">
+                    <div class="col-6">
+                        <div class="fw-bold text-white">ĐẠI DIỆN BÊN A</div>
+                        <div class="small text-muted mb-3">(Chủ tài sản • Đã khởi tạo hợp đồng trên hệ thống ALMIS)</div>
+                        <div class="badge bg-success bg-opacity-25 text-success border border-success px-3 py-2">
+                            <i class="bi bi-check2-circle me-1"></i> @(Model.Phien.NguoiBan?.HoVaTen)
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="fw-bold text-white">ĐẠI DIỆN BÊN B</div>
+                        <div class="small text-muted mb-3">(Đối tác trúng giá • Xác nhận qua phiên #@Model.Phien.MaPhien)</div>
+                        <div class="badge @(Model.MinhChung?.NguoiMuaXacNhan == true ? "bg-success bg-opacity-25 text-success border border-success" : "bg-warning bg-opacity-25 text-warning border border-warning") px-3 py-2">
+                            <i class="bi bi-patch-check me-1"></i> @(Model.Phien.NguoiThangCuoc?.HoVaTen ?? "Chờ xác định")
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

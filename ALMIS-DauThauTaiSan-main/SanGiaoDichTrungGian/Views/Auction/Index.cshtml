@@ -1,6 +1,6 @@
 ﻿@model IEnumerable<SanGiaoDichTrungGian.Models.PhienDauGia>
 @{
-    ViewData["Title"] = "Sảnh Đấu Thầu & Thanh Lý Tài Sản";
+    ViewData["Title"] = "Sảnh Đấu Giá & Thanh Lý Tài Sản";
     int myScore = ViewBag.MyScore ?? 5;
     bool isAdminOrMod = User.IsInRole("ADMIN") || User.IsInRole("MODERATOR");
     bool isAuthenticated = User.Identity?.IsAuthenticated == true;
@@ -12,14 +12,7 @@
     int scorePercent = Math.Clamp(myScore * 100 / 7, 14, 100);
     bool useSpotlight = totalShown >= 3 || totalShown == 1;
 
-    string fallbackSvg = "data:image/svg+xml;utf8," + Uri.EscapeDataString(
-        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 400'>" +
-        "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='#090E1A'/><stop offset='55%' stop-color='#131E33'/><stop offset='100%' stop-color='#070B14'/></linearGradient></defs>" +
-        "<rect width='640' height='400' fill='url(#g)'/>" +
-        "<circle cx='320' cy='180' r='56' fill='rgba(212,175,55,0.12)' stroke='rgba(250,204,21,0.45)' stroke-width='2'/>" +
-        "<path d='M292 195 L320 155 L348 195 Z M306 185 L334 185' fill='none' stroke='#FDE047' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/>" +
-        "<text x='320' y='272' text-anchor='middle' fill='#94A3B8' font-family='Segoe UI,Arial,sans-serif' font-size='20' font-weight='700'>ALMIS • HỒ SƠ TÀI SẢN</text>" +
-        "</svg>");
+    string fallbackSvg = "/images/asset-placeholder.svg";
 
     string FormatCategory(string? cat) => (cat ?? "").ToUpperInvariant() switch
     {
@@ -195,15 +188,15 @@
                  style="background: linear-gradient(135deg, #090E1A 0%, #131E33 55%, #070B14 100%) !important;">
                 <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3"
                      style="background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.35); color: #FBF5B7; font-size: 0.78rem; font-weight: 800;">
-                    <i class="bi bi-building-check text-warning"></i> HỆ THỐNG THÔNG TIN QUẢN TRỊ TÀI SẢN &amp; ĐẤU THẦU DOANH NGHIỆP
+                    <i class="bi bi-building-check text-warning"></i> HỆ THỐNG THÔNG TIN QUẢN LÝ ĐẤU GIÁ THANH LÝ TÀI SẢN DOANH NGHIỆP
                 </div>
 
                 <h1 class="display-6 fw-bold mb-3 text-gold" style="font-weight: 900; line-height: 1.25;">
-                    Quản Lý Đấu Thầu &amp; Thanh Lý Tài Sản Minh Bạch
+                    Đấu Giá Thanh Lý Tài Sản Doanh Nghiệp Minh Bạch
                 </h1>
 
                 <p class="mb-4" style="color: #CBD5E1; font-size: 1rem; line-height: 1.6; max-width: 680px;">
-                    Số hóa trọn vẹn quy trình: lập hồ sơ xuất xứ (cà vẹt, hóa đơn VAT, kiểm định) → Hội đồng thẩm định 2 cấp → đấu giá trực tuyến thời gian thực <strong class="text-white">SignalR</strong> kết hợp phát live trực tiếp → xếp hạng năng lực đối tác <strong class="text-warning">1 – 7 ⭐</strong>.
+                    Số hóa trọn vẹn quy trình: lập hồ sơ xuất xứ (cà vẹt, hóa đơn VAT, kiểm định) → Hội đồng thẩm định 2 cấp → đấu giá trực tuyến thời gian thực <strong class="text-white">SignalR</strong> kết hợp phát live trực tiếp → xếp hạng tín nhiệm đối tác <strong class="text-warning">1 – 7 ⭐</strong>.
                 </p>
 
                 <div class="d-flex flex-wrap gap-3">
@@ -229,7 +222,7 @@
                 <div>
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="small fw-bold text-uppercase" style="color: #FDE047; letter-spacing: 0.5px;">
-                            <i class="bi bi-award-fill text-warning me-1"></i> Năng Lực Đối Tác
+                            <i class="bi bi-award-fill text-warning me-1"></i> Tín Nhiệm Đối Tác
                         </span>
                         <span class="badge rounded-pill px-2 py-1" style="background: rgba(212, 175, 55, 0.16); color: #FDE047; border: 1px solid rgba(212, 175, 55, 0.35); font-size: 0.72rem;">Thang 1–7⭐</span>
                     </div>
@@ -348,7 +341,9 @@
                 string catName = FormatCategory(item.DanhMuc);
                 string catIcon = CategoryIcon(item.DanhMuc);
                 string timeLabel = FormatTimeLeft(item.ThoiDiemKetThuc, isLive);
-                string imgUrl = string.IsNullOrWhiteSpace(item.HinhAnhDaiDien) ? fallbackSvg : item.HinhAnhDaiDien;
+                string imgUrl = !string.IsNullOrWhiteSpace(item.HinhAnhDaiDien)
+                    ? item.HinhAnhDaiDien
+                    : (item.DanhSachHinhAnhList.FirstOrDefault() ?? fallbackSvg);
 
                 if (isSpotlight)
                 {
@@ -357,8 +352,8 @@
                         <div class="almis-bento-card h-100 p-3 p-md-4 position-relative">
                             <div class="row g-4 h-100 align-items-stretch">
                                 <div class="col-md-6">
-                                    <div class="almis-bento-media h-100" style="min-height: 265px;">
-                                        <img src="@imgUrl" onerror="this.onerror=null;this.src='@fallbackSvg';"
+                                    <div class="almis-bento-media h-100" style="height: 280px; min-height: 265px;">
+                                        <img src="@imgUrl" loading="eager" decoding="async" onerror="this.onerror=null;this.src='@fallbackSvg';"
                                              class="w-100 h-100 object-fit-cover" alt="@item.TieuDe" />
 
                                         <div class="position-absolute top-0 start-0 m-2">
@@ -464,7 +459,7 @@
                     <div class="@(totalShown == 2 ? "col-lg-6" : "col-md-6 col-xl-4")">
                         <div class="almis-bento-card h-100 p-3 d-flex flex-column">
                             <div class="almis-bento-media mb-3" style="height: 205px;">
-                                <img src="@imgUrl" onerror="this.onerror=null;this.src='@fallbackSvg';"
+                                <img src="@imgUrl" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='@fallbackSvg';"
                                      class="w-100 h-100 object-fit-cover" alt="@item.TieuDe" />
 
                                 <div class="position-absolute top-0 start-0 m-2">
@@ -556,11 +551,13 @@
                 bool isLive = item.TrangThai == "DANG_DIEN_RA" && item.ThoiDiemKetThuc > DateTime.UtcNow;
                 string catName = FormatCategory(item.DanhMuc);
                 string timeLabel = FormatTimeLeft(item.ThoiDiemKetThuc, isLive);
-                string imgUrl = string.IsNullOrWhiteSpace(item.HinhAnhDaiDien) ? fallbackSvg : item.HinhAnhDaiDien;
+                string imgUrl = !string.IsNullOrWhiteSpace(item.HinhAnhDaiDien)
+                    ? item.HinhAnhDaiDien
+                    : (item.DanhSachHinhAnhList.FirstOrDefault() ?? fallbackSvg);
 
                 <div class="almis-list-row d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
                     <div class="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
-                        <img src="@imgUrl" onerror="this.onerror=null;this.src='@fallbackSvg';"
+                        <img src="@imgUrl" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='@fallbackSvg';"
                              class="rounded-3 object-fit-cover flex-shrink-0 border border-warning border-opacity-25"
                              style="width: 84px; height: 64px; background: #070B14;" alt="@item.TieuDe" />
                         <div class="min-w-0">

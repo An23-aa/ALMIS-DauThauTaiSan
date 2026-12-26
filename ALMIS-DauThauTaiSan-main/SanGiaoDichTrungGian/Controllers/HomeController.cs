@@ -21,9 +21,15 @@ namespace SanGiaoDichTrungGian.Controllers
         }
 
         [Route("/Home/NotFoundPage")]
-        public IActionResult NotFoundPage()
+        public IActionResult NotFoundPage(int? statusCode = null)
         {
-            Response.StatusCode = 404;
+            if (statusCode == StatusCodes.Status403Forbidden)
+            {
+                Response.StatusCode = StatusCodes.Status403Forbidden;
+                return Content("403 Forbidden - Tài khoản hiện tại không đủ quyền thực hiện thao tác này.", "text/plain; charset=utf-8");
+            }
+
+            Response.StatusCode = statusCode ?? StatusCodes.Status404NotFound;
             return View("~/Views/Shared/NotFound.cshtml");
         }
 

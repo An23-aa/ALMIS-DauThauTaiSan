@@ -32,7 +32,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - ALMIS • Hệ Thống Đấu Thầu Tài Sản Doanh Nghiệp</title>
+    <title>@ViewData["Title"] - ALMIS • Hệ Thống Đấu Giá Thanh Lý Tài Sản Doanh Nghiệp</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -561,6 +561,29 @@
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body>
+    <script>
+        (function () {
+            try {
+                if (sessionStorage.getItem('almis_portal_zoom_entry') === '1') {
+                    sessionStorage.removeItem('almis_portal_zoom_entry');
+                    var style = document.createElement('style');
+                    style.textContent =
+                        '@@keyframes almisArriveZoom { 0% { transform: scale(0.92); opacity: 0.35; } 100% { transform: scale(1); opacity: 1; } }' +
+                        '@@keyframes almisGoldFade { 0% { opacity: 1; } 100% { opacity: 0; } }' +
+                        '.almis-portal-arriving .v22-shell { animation: almisArriveZoom 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards; }';
+                    document.head.appendChild(style);
+                    document.body.classList.add('almis-portal-arriving');
+
+                    var flash = document.createElement('div');
+                    flash.style.cssText = 'position:fixed;inset:0;z-index:9999;pointer-events:none;' +
+                        'background:radial-gradient(circle at 50% 50%, rgba(254,249,195,0.92) 0%, rgba(234,179,8,0.68) 45%, rgba(7,11,20,0.88) 100%);' +
+                        'animation: almisGoldFade 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;';
+                    document.body.appendChild(flash);
+                    setTimeout(function () { flash.remove(); document.body.classList.remove('almis-portal-arriving'); }, 700);
+                }
+            } catch (e) { }
+        })();
+    </script>
     <!-- FLOATING CAPSULE SIDEBAR RAIL -->
     <aside id="almisSidebar" class="v22-sidebar" aria-label="Điều hướng chính ALMIS">
         <div class="sb-brand-row">
@@ -575,9 +598,9 @@
 
         <nav class="sb-nav">
             <a asp-controller="Auction" asp-action="Index"
-               class="sb-item @(isLobbyActive ? "active" : "")" data-tooltip="Sảnh Đấu Thầu">
+               class="sb-item @(isLobbyActive ? "active" : "")" data-tooltip="Sảnh Đấu Giá">
                 <i class="bi bi-grid-1x2-fill fs-5"></i>
-                <span class="sb-label">Sảnh Đấu Thầu</span>
+                <span class="sb-label">Sảnh Đấu Giá</span>
             </a>
 
             <a asp-controller="Auction" asp-action="Index" asp-route-hinhThuc="DANG_DIEN_RA"
@@ -666,8 +689,8 @@
                     </span>
                 </a>
                 <div class="d-none d-md-block">
-                    <div class="fw-bold small text-white">Hệ Thống Quản Lý Đấu Thầu &amp; Thanh Lý Tài Sản Doanh Nghiệp</div>
-                    <div style="font-size: 0.74rem; color: #94A3B8;">Thẩm định pháp lý • SignalR Real-time • Xếp hạng đối tác 1–7⭐</div>
+                    <div class="fw-bold small text-white">Hệ Thống Quản Lý Đấu Giá &amp; Thanh Lý Tài Sản Doanh Nghiệp</div>
+                    <div style="font-size: 0.74rem; color: #94A3B8;">Thẩm định pháp lý • SignalR Real-time • Xếp hạng tín nhiệm đối tác 1–7⭐</div>
                 </div>
             </div>
 
@@ -714,7 +737,7 @@
         <!-- FOOTER -->
         <footer class="v22-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
-                <strong class="text-white">ALMIS — HỆ THỐNG THÔNG TIN QUẢN LÝ ĐẤU THẦU TÀI SẢN</strong>
+                <strong class="text-white">ALMIS — HỆ THỐNG THÔNG TIN QUẢN LÝ ĐẤU GIÁ THANH LÝ TÀI SẢN</strong>
                 <span class="ms-2">• ASP.NET Core 8.0 MVC, SignalR &amp; SQL Server</span>
             </div>
             <div>
@@ -1001,9 +1024,9 @@
                 } catch {
                     messages.push({
                         role: 'assistant',
-                        text: 'Xin chào! Tôi là **Trợ Lý AI ALMIS**. Hãy hỏi tôi bất cứ điều gì về cách dùng web, đấu giá SignalR hoặc tài sản đang mở thầu.',
+                        text: 'Xin chào! Tôi là **Trợ Lý AI ALMIS**. Hãy hỏi tôi bất cứ điều gì về cách dùng web, đấu giá SignalR hoặc tài sản đang mở bán.',
                         source: 'ALMIS-AI',
-                        actions: [{ label: 'Sảnh Đấu Thầu', url: '/Auction' }],
+                        actions: [{ label: 'Sảnh Đấu Giá', url: '/Auction' }],
                         suggestions: ['Đang có phiên nào đấu giá?', 'Cách đấu giá SignalR & Anti-Sniping'],
                         time: nowTimeString()
                     });

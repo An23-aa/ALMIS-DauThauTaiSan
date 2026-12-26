@@ -509,49 +509,70 @@ namespace SanGiaoDichTrungGian.Models
         public DateTime NgayCapNhat { get; set; } = DateTime.UtcNow;
     }
 
-    // 12. BẢNG PHIÊN ĐẤU GIÁ (AUCTION_SESSIONS)
-    [Table("PhienDauGia")]
-    public class PhienDauGia
+    // 11b. BẢNG LỊCH SỬ BIẾN ĐỘNG TÍN NHIỆM (REPUTATION AUDIT LOG - 3NF)
+    [Table("LichSuTinNhiem")]
+    public class LichSuTinNhiem
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public long MaPhien { get; set; }
+        public long MaLichSu { get; set; }
 
-        public long MaNguoiBan { get; set; }
-        [ForeignKey("MaNguoiBan")]
-        public virtual NguoiDung? NguoiBan { get; set; }
+        public long MaNguoiDung { get; set; }
+        [ForeignKey("MaNguoiDung")]
+        public virtual NguoiDung? NguoiDung { get; set; }
 
-        [Required(ErrorMessage = "Tiêu đề phiên đấu giá là bắt buộc")]
-        [MaxLength(255)]
-        public string TieuDe { get; set; } = string.Empty;
+        public long? MaPhien { get; set; }
+        [ForeignKey("MaPhien")]
+        public virtual PhienDauGia? PhienDauGia { get; set; }
 
-        public string? MoTaChiTiet { get; set; }
+        public long? MaNguoiDuyet { get; set; }
+        [ForeignKey("MaNguoiDuyet")]
+        public virtual NguoiDung? NguoiDuyet { get; set; }
 
-        [MaxLength(50)]
-        public string DanhMuc { get; set; } = "CONG_NGHE"; // XE_CO, CONG_NGHE, DONG_HO_TRANG_SUC, DO_CO, KHAC
+        public int DiemCu { get; set; }
+        public int DiemMoi { get; set; }
+        public int ChenhLech { get; set; }
 
-        [MaxLength(50)]
-        public string LoaiHangHoa { get; set; } = "GIA_TRI_CAO"; // GIA_TRI_CAO hoặc DO_SUU_TAM_LUU_NIEM
+        [Required]
+        [MaxLength(40)]
+        public string LoaiBienDong { get; set; } = "HE_THONG";
+        // KHOI_TAO, HOAN_TAT_GIAO_NHAN, BUNG_KEO_VI_PHAM, HOI_DONG_DIEU_CHINH, KHOA_TAI_KHOAN, MO_KHOA_TAI_KHOAN
 
-        [Range(1, 7)]
-        public int DiemTinNhiemYeuCau { get; set; } = 5; // Mặc định 5, người bán có thể chọn 5, 6, 7
-
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal PhiSan { get; set; } = 100000m; // Phí sàn cố định 100.000 VNĐ
-
-        [MaxLength(30)]
-        public string TrangThaiThanhToanPhi { get; set; } = "CHUA_THANH_TOAN"; // CHUA_THANH_TOAN, DA_THANH_TOAN
-
-        [MaxLength(50)]
-        public string? MaGiaoDichPhi { get; set; }
-
-        public string? AnhGiayToKiemDinh { get; set; }
-
-        [MaxLength(30)]
-        public string TrangThaiKiemDuyet { get; set; } = "CHO_THANH_TOAN_PHI"; // CHO_THANH_TOAN_PHI, CHO_ADMIN_DUYET, DA_DUYET_LEN_SAN, TU_CHOI
-
+        [Required]
         [MaxLength(500)]
-        public string? GhiChuKiemDuyet { get; set; } // XE_CO, CONG_NGHE, DONG_HO_TRANG_SUC, DO_CO, KHAC
+        public string LyDo { get; set; } = string.Empty;
+
+        public DateTime ThoiGian { get; set; } = DateTime.UtcNow;
+    }
+
+    // 12a. BẢNG TÀI SẢN THANH LÝ & HỒ SƠ PHÁP LÝ (LIQUIDATION_ASSETS - 3NF)
+    [Table("TaiSanThanhLy")]
+    public class TaiSanThanhLy
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public long MaTaiSan { get; set; }
+
+        public long MaNguoiDeXuat { get; set; }
+        [ForeignKey("MaNguoiDeXuat")]
+        public virtual NguoiDung? NguoiDeXuat { get; set; }
+
+        [Required(ErrorMessage = "Tên tài sản thanh lý là bắt buộc")]
+        [MaxLength(255)]
+        public string TenTaiSan { get; set; } = string.Empty;
+
+        [MaxLength(2000)]
+        public string? MoTaKyThuat { get; set; }
+
+        [Required]
+        [MaxLength(50)]
+        public string DanhMuc { get; set; } = "CONG_NGHE";
+
+        [MaxLength(50)]
+        public string LoaiTaiSan { get; set; } = "GIA_TRI_CAO";
+
+        // Lưu đường dẫn tương đối trong kho lưu trữ bảo mật (Storage/PrivateDocs)
+        public string? HoSoPhapLy { get; set; }
 
         [MaxLength(500)]
         public string? HinhAnhDaiDien { get; set; }
@@ -563,77 +584,87 @@ namespace SanGiaoDichTrungGian.Models
 
         public string? DanhSachVideo { get; set; }
 
+        [MaxLength(30)]
+        public string TrangThaiTaiSan { get; set; } = "CHO_THAM_DINH";
+        // CHO_THAM_DINH, DANG_MO_PHIEN, CHO_BAN_GIAO, DA_THANH_LY, CO_THE_DAU_LAI, BI_TU_CHOI
+
+        public DateTime NgayTao { get; set; } = DateTime.UtcNow;
+
+        public virtual ICollection<PhienDauGia> DanhSachPhien { get; set; } = new List<PhienDauGia>();
+
         [NotMapped]
-        public List<string> DanhSachHinhAnhList
+        public List<string> DanhSachHinhAnhList => ParseMediaList(DanhSachHinhAnh, HinhAnhDaiDien);
+
+        [NotMapped]
+        public List<string> DanhSachVideoList => ParseMediaList(DanhSachVideo, VideoDemoUrl);
+
+        [NotMapped]
+        public List<string> HoSoPhapLyList => ParseMediaList(HoSoPhapLy, null);
+
+        internal static List<string> ParseMediaList(string? jsonOrSingle, string? fallback)
         {
-            get
+            var list = new List<string>();
+            if (!string.IsNullOrWhiteSpace(jsonOrSingle))
             {
-                var list = new List<string>();
-                if (!string.IsNullOrEmpty(DanhSachHinhAnh))
+                if (jsonOrSingle.TrimStart().StartsWith("["))
                 {
                     try
                     {
-                        var parsed = System.Text.Json.JsonSerializer.Deserialize<List<string>>(DanhSachHinhAnh);
-                        if (parsed != null) list.AddRange(parsed);
+                        var parsed = System.Text.Json.JsonSerializer.Deserialize<List<string>>(jsonOrSingle);
+                        if (parsed != null) list.AddRange(parsed.Where(s => !string.IsNullOrWhiteSpace(s)));
                     }
                     catch { }
                 }
-                if (list.Count == 0 && !string.IsNullOrEmpty(HinhAnhDaiDien))
+                if (list.Count == 0 && !string.IsNullOrWhiteSpace(jsonOrSingle) && !jsonOrSingle.TrimStart().StartsWith("["))
                 {
-                    list.Add(HinhAnhDaiDien);
+                    list.Add(jsonOrSingle);
                 }
-                return list;
             }
-        }
-
-        [NotMapped]
-        public List<string> DanhSachVideoList
-        {
-            get
+            if (list.Count == 0 && !string.IsNullOrWhiteSpace(fallback))
             {
-                var list = new List<string>();
-                if (!string.IsNullOrEmpty(DanhSachVideo))
-                {
-                    try
-                    {
-                        var parsed = System.Text.Json.JsonSerializer.Deserialize<List<string>>(DanhSachVideo);
-                        if (parsed != null) list.AddRange(parsed);
-                    }
-                    catch { }
-                }
-                if (list.Count == 0 && !string.IsNullOrEmpty(VideoDemoUrl))
-                {
-                    list.Add(VideoDemoUrl);
-                }
-                return list;
+                list.Add(fallback);
             }
+            return list;
         }
+    }
 
-        [NotMapped]
-        public List<string> AnhGiayToKiemDinhList
-        {
-            get
-            {
-                var list = new List<string>();
-                if (!string.IsNullOrEmpty(AnhGiayToKiemDinh))
-                {
-                    if (AnhGiayToKiemDinh.TrimStart().StartsWith("["))
-                    {
-                        try
-                        {
-                            var parsed = System.Text.Json.JsonSerializer.Deserialize<List<string>>(AnhGiayToKiemDinh);
-                            if (parsed != null) list.AddRange(parsed.Where(s => !string.IsNullOrWhiteSpace(s)));
-                        }
-                        catch { }
-                    }
-                    if (list.Count == 0 && !string.IsNullOrWhiteSpace(AnhGiayToKiemDinh))
-                    {
-                        list.Add(AnhGiayToKiemDinh);
-                    }
-                }
-                return list;
-            }
-        }
+    // 12b. BẢNG PHIÊN ĐẤU GIÁ (AUCTION_SESSIONS - THUẦN TÚY NGHIỆP VỤ PHIÊN ĐẤU GIÁ 3NF)
+    [Table("PhienDauGia")]
+    public class PhienDauGia
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public long MaPhien { get; set; }
+
+        public long MaTaiSan { get; set; }
+        [ForeignKey("MaTaiSan")]
+        public virtual TaiSanThanhLy? TaiSan { get; set; }
+
+        public int LanDauGia { get; set; } = 1;
+
+        public long? MaPhienGoc { get; set; }
+
+        public long MaNguoiBan { get; set; }
+        [ForeignKey("MaNguoiBan")]
+        public virtual NguoiDung? NguoiBan { get; set; }
+
+        [Range(1, 7)]
+        public int DiemTinNhiemYeuCau { get; set; } = 5;
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal PhiSan { get; set; } = 0m;
+
+        [MaxLength(30)]
+        public string TrangThaiKiemDuyet { get; set; } = "CHO_ADMIN_DUYET"; // CHO_ADMIN_DUYET, DA_DUYET_LEN_SAN, TU_CHOI
+
+        [MaxLength(500)]
+        public string? GhiChuKiemDuyet { get; set; }
+
+        public long? MaNguoiDuyet { get; set; }
+        [ForeignKey("MaNguoiDuyet")]
+        public virtual NguoiDung? NguoiDuyet { get; set; }
+
+        public DateTime? NgayDuyet { get; set; }
 
         [MaxLength(20)]
         public string HinhThucDauGia { get; set; } = "HEN_GIO"; // HEN_GIO (Timed) hoặc TRUC_TIEP (Live)
@@ -654,22 +685,99 @@ namespace SanGiaoDichTrungGian.Models
         [ForeignKey("MaNguoiThangCuoc")]
         public virtual NguoiDung? NguoiThangCuoc { get; set; }
 
+        public int ThoiLuongGio { get; set; } = 24;
+
         public DateTime ThoiDiemBatDau { get; set; } = DateTime.UtcNow;
 
         public DateTime ThoiDiemKetThuc { get; set; }
 
+        public int SoLanGiaHan { get; set; } = 0;
+
         [MaxLength(30)]
-        public string TrangThai { get; set; } = "DANG_DIEN_RA"; 
-        // SAP_DIEN_RA, DANG_DIEN_RA, CHO_GIAO_NHAN, HOAN_TAT, THAT_BAI_BUNG_KEO, DA_HUY
+        public string TrangThai { get; set; } = "CHO_DUYET";
+        // CHO_DUYET, DANG_DIEN_RA, CHO_GIAO_NHAN, HOAN_TAT, THAT_BAI_KHONG_NGUOI_MUA, THAT_BAI_BUNG_KEO, DA_HUY
 
         public int TongLuotDau { get; set; } = 0;
 
         public DateTime NgayTao { get; set; } = DateTime.UtcNow;
 
+        [Timestamp]
+        public byte[]? RowVersion { get; set; }
+
         public virtual ICollection<LuotDauGia> DanhSachLuotDau { get; set; } = new List<LuotDauGia>();
         public virtual ICollection<BaoLanhHanMuc> DanhSachBaoLanh { get; set; } = new List<BaoLanhHanMuc>();
         public virtual ICollection<TinNhanPhien> DanhSachTinNhan { get; set; } = new List<TinNhanPhien>();
         public virtual MinhChungGiaoNhan? MinhChungGiaoNhan { get; set; }
+        public virtual KetQuaDauGia? KetQuaDauGia { get; set; }
+
+        // Thuộc tính ánh xạ chỉ đọc từ thực thể cha TaiSanThanhLy phục vụ tầng View (không lưu trùng trong CSDL)
+        [NotMapped] public string TieuDe => TaiSan?.TenTaiSan ?? string.Empty;
+        [NotMapped] public string? MoTaChiTiet => TaiSan?.MoTaKyThuat;
+        [NotMapped] public string DanhMuc => TaiSan?.DanhMuc ?? "KHAC";
+        [NotMapped] public string LoaiHangHoa => TaiSan?.LoaiTaiSan ?? "GIA_TRI_CAO";
+        [NotMapped] public string? AnhGiayToKiemDinh => TaiSan?.HoSoPhapLy;
+        [NotMapped] public string? HinhAnhDaiDien => TaiSan?.HinhAnhDaiDien;
+        [NotMapped] public string? DanhSachHinhAnh => TaiSan?.DanhSachHinhAnh;
+        [NotMapped] public string? VideoDemoUrl => TaiSan?.VideoDemoUrl;
+        [NotMapped] public string? DanhSachVideo => TaiSan?.DanhSachVideo;
+        [NotMapped] public List<string> DanhSachHinhAnhList => TaiSan?.DanhSachHinhAnhList ?? new List<string>();
+        [NotMapped] public List<string> DanhSachVideoList => TaiSan?.DanhSachVideoList ?? new List<string>();
+        [NotMapped] public List<string> AnhGiayToKiemDinhList => TaiSan?.HoSoPhapLyList ?? new List<string>();
+    }
+
+    // 12c. BẢNG KẾT QUẢ ĐẤU GIÁ & THANH TOÁN HẬU ĐẤU GIÁ (AUCTION_RESULTS - 3NF)
+    [Table("KetQuaDauGia")]
+    public class KetQuaDauGia
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public long MaKetQua { get; set; }
+
+        public long MaPhien { get; set; }
+        [ForeignKey("MaPhien")]
+        public virtual PhienDauGia? PhienDauGia { get; set; }
+
+        public long? MaNguoiTrungThau { get; set; }
+        [ForeignKey("MaNguoiTrungThau")]
+        public virtual NguoiDung? NguoiTrungThau { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal GiaChot { get; set; }
+
+        // Phụ lục điều chỉnh giá thực tế khi phát sinh hư hỏng vận chuyển (Giữ nguyên GiaChot gốc, cần 2 bên đồng thuận)
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? GiaThucTeThanhToan { get; set; }
+
+        [MaxLength(500)]
+        public string? LyDoDieuChinhGia { get; set; }
+
+        [MaxLength(500)]
+        public string? AnhPhuLucDieuChinh { get; set; }
+
+        [MaxLength(30)]
+        public string TrangThaiDieuChinhGia { get; set; } = "NONE"; // NONE, CHO_XAC_NHAN, DA_DONG_THUAN
+
+        public long? MaNguoiDeXuatDieuChinh { get; set; }
+
+        public int ThuTuUuTien { get; set; } = 1; // 1: Thắng hạng 1, 2+: Đối tác kế cận được đôn lên
+
+        [MaxLength(40)]
+        public string TrangThaiKetQua { get; set; } = "CHO_XAC_NHAN_THANH_TOAN";
+        // CHO_XAC_NHAN_THANH_TOAN, DA_XAC_NHAN_TT_CHO_GIAO, DA_BAN_GIAO_HOAN_TAT, CHUYEN_KE_CAN, THAT_BAI_KHONG_CO_KE_CAN
+
+        [MaxLength(60)]
+        public string? MaHopDongNoiBo { get; set; }
+
+        public bool DaXacNhanThanhToan { get; set; } = false;
+        public DateTime? NgayXacNhanThanhToan { get; set; }
+
+        [MaxLength(100)]
+        public string? MaGiaoDichThanhToan { get; set; }
+
+        [MaxLength(500)]
+        public string? GhiChuKetQua { get; set; }
+
+        public DateTime NgayChotPhien { get; set; } = DateTime.UtcNow;
     }
 
     // 13. BẢNG LƯỢT ĐẶT GIÁ (AUCTION_BIDS)
@@ -757,6 +865,18 @@ namespace SanGiaoDichTrungGian.Models
 
         [MaxLength(500)]
         public string? AnhNhanHang { get; set; }
+
+        [MaxLength(500)]
+        public string? AnhHopDongKy { get; set; }
+
+        [MaxLength(500)]
+        public string? AnhMinhChungKhieuNai { get; set; }
+
+        [MaxLength(20)]
+        public string? VaiTroNguoiKhieuNai { get; set; } // SELLER hoặc BUYER
+
+        [MaxLength(500)]
+        public string? LyDoKhieuNai { get; set; }
 
         public bool NguoiBanXacNhan { get; set; } = false;
 

@@ -724,6 +724,44 @@
         .auth-panel { display: none; }
         .auth-panel.active { display: block; }
 
+        /* CỔNG SẢNH VIP TOÀN MÀN HÌNH */
+        .vip-portal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: none;
+            background: transparent;
+            pointer-events: auto;
+        }
+        .vip-portal-overlay.is-active {
+            display: block;
+        }
+        #vipPortalCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .vip-skip-btn {
+            position: fixed;
+            right: 22px;
+            bottom: 22px;
+            z-index: 10001;
+            background: rgba(7, 11, 20, 0.78);
+            border: 1px solid rgba(250, 204, 21, 0.45);
+            color: #FDE047;
+            border-radius: 999px;
+            padding: 7px 16px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            backdrop-filter: blur(10px);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .vip-skip-btn:hover {
+            background: rgba(250, 204, 21, 0.2);
+            color: #FFFFFF;
+        }
+
         @@media (max-width: 820px) {
             .auth-stage {
                 flex-direction: column;
@@ -747,11 +785,18 @@
     </style>
 </head>
 <body>
+    <div id="vipPortalOverlay" class="vip-portal-overlay" aria-hidden="true">
+        <canvas id="vipPortalCanvas"></canvas>
+        <button type="button" id="vipSkipBtn" class="vip-skip-btn d-none">
+            Vào thẳng Sảnh ALMIS <i class="bi bi-arrow-right ms-1"></i>
+        </button>
+    </div>
+
     <div class="stage-grid"></div>
 
     <div class="auth-topbar">
         <a asp-controller="Auction" asp-action="Index" class="back-home-pill">
-            <i class="bi bi-arrow-left"></i> Về Sảnh Đấu Thầu ALMIS
+            <i class="bi bi-arrow-left"></i> Về Sảnh Đấu Giá ALMIS
         </a>
     </div>
 
@@ -858,7 +903,7 @@
                                 <span class="brand-icon-box"><i class="bi bi-hammer"></i></span>
                                 <div>
                                     <div class="brand-text">ALMIS PORTAL</div>
-                                    <div style="font-size: 0.72rem; color: #94A3B8;">Hệ thống Đấu thầu &amp; Thanh lý Tài sản</div>
+                                    <div style="font-size: 0.72rem; color: #94A3B8;">Hệ thống Đấu giá &amp; Thanh lý Tài sản</div>
                                 </div>
                             </div>
                             <span class="badge rounded-pill px-3 py-1" style="background: rgba(212, 175, 55, 0.16); color: #FDE047; border: 1px solid rgba(212, 175, 55, 0.35); font-size: 0.72rem;">
@@ -1206,7 +1251,7 @@
                 });
             }
 
-            function triggerErrorReaction(msg, pwTargets) {
+            function triggerErrorReaction(msg, pwTargets, useDoorShake) {
                 stage.classList.remove('state-success');
                 stage.classList.add('state-error');
                 card.classList.remove('shake-error');
@@ -1216,18 +1261,26 @@
                 showFeedback(false, msg);
 
                 pwTargets.forEach(t => dropPasswordDots(t.inputId, t.stageId, t.placeholder));
+                if (useDoorShake && window.AlmisVipPortal) {
+                    window.AlmisVipPortal.playFail();
+                }
             }
 
-            function triggerSuccessReaction(msg, redirectUrl, pwStageId) {
+            function triggerSuccessReaction(msg, redirectUrl, pwStageId, isLoginEntry) {
                 stage.classList.remove('state-error');
                 stage.classList.add('state-success');
                 card.classList.add('glow-success');
-                speech.innerText = 'Gõ búa chốt! Đang mở sàn...';
+                speech.innerText = isLoginEntry ? 'Mở cổng VIP Sảnh ALMIS!' : 'Gõ búa chốt! Đang chuyển hướng...';
                 showFeedback(true, msg);
 
                 if (pwStageId) ascendPasswordDots(pwStageId);
                 const lockIcon = document.getElementById('loginLockIcon');
                 if (lockIcon) lockIcon.className = 'bi bi-unlock-fill text-success';
+
+                if (isLoginEntry && window.AlmisVipPortal) {
+                    window.AlmisVipPortal.playSuccess(redirectUrl || '/Auction');
+                    return;
+                }
 
                 setTimeout(() => {
                     window.location.href = redirectUrl || '/Auction';
@@ -1250,12 +1303,12 @@
                     const data = await res.json();
 
                     if (data.ok) {
-                        triggerSuccessReaction(data.message || 'Thành công!', data.redirectUrl, options.successPwStage);
+                        triggerSuccessReaction(data.message || 'Thành công!', data.redirectUrl, options.successPwStage, !!options.isLogin);
                     } else if (data.needsVerify && data.redirectUrl) {
                         showFeedback(false, data.message || 'Cần xác thực Email OTP.');
                         setTimeout(() => { window.location.href = data.redirectUrl; }, 900);
                     } else {
-                        triggerErrorReaction(data.message || 'Thông tin chưa hợp lệ!', options.errorPwTargets || []);
+                        triggerErrorReaction(data.message || 'Thông tin chưa hợp lệ!', options.errorPwTargets || [], !!options.isLogin);
                         btn.disabled = false;
                         btn.innerHTML = originalHtml;
                     }
@@ -1268,10 +1321,327 @@
             document.getElementById('formLogin')?.addEventListener('submit', function (e) {
                 e.preventDefault();
                 submitAjaxForm(this, document.getElementById('btnLoginSubmit'), {
+                    isLogin: true,
                     successPwStage: 'loginDotsStage',
                     errorPwTargets: [{ inputId: 'loginPassword', stageId: 'loginDotsStage', placeholder: '••••••••' }]
                 });
             });
+
+            // ENGINE CỔNG SẢNH VIP TOÀN MÀN HÌNH (ĐÓNG -> XOAY KHÓA -> MỞ -> KHỰNG 1 NHỊP -> ZOOM VÀO TRANG CHỦ)
+            window.AlmisVipPortal = (function () {
+                const overlay = document.getElementById('vipPortalOverlay');
+                const canvas = document.getElementById('vipPortalCanvas');
+                const skipBtn = document.getElementById('vipSkipBtn');
+                if (!overlay || !canvas) return null;
+                const ctx = canvas.getContext('2d');
+
+                let W = window.innerWidth, H = window.innerHeight;
+                let dpr = Math.min(window.devicePixelRatio || 1, 2);
+                let rafId = 0, mode = '', elapsed = 0, lastTs = 0, targetUrl = '/Auction', navigated = false;
+
+                function resize() {
+                    W = window.innerWidth;
+                    H = window.innerHeight;
+                    dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    canvas.width = Math.round(W * dpr);
+                    canvas.height = Math.round(H * dpr);
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                }
+
+                const clamp01 = v => Math.max(0, Math.min(1, v));
+                const easeInOutCubic = t => {
+                    const x = clamp01(t);
+                    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+                };
+                const easeInExpo = t => {
+                    const x = clamp01(t);
+                    return x === 0 ? 0 : Math.pow(2, 9 * x - 9);
+                };
+                const easeOutCubic = t => 1 - Math.pow(1 - clamp01(t), 3);
+
+                const dust = Array.from({ length: 75 }, (_, i) => ({
+                    x: Math.random(),
+                    y: Math.random(),
+                    r: 1.0 + Math.random() * 2.5,
+                    vy: 0.001 + Math.random() * 0.0022,
+                    phase: Math.random() * Math.PI * 2,
+                    gold: i % 3 !== 2
+                }));
+
+                function drawStar(cx, cy, rOuter, rInner, fill, stroke) {
+                    ctx.beginPath();
+                    for (let i = 0; i < 10; i++) {
+                        const r = i % 2 === 0 ? rOuter : rInner;
+                        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+                        const x = cx + Math.cos(a) * r;
+                        const y = cy + Math.sin(a) * r;
+                        if (i === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                    ctx.closePath();
+                    ctx.fillStyle = fill;
+                    ctx.fill();
+                    if (stroke) {
+                        ctx.strokeStyle = stroke;
+                        ctx.lineWidth = 1.6;
+                        ctx.stroke();
+                    }
+                }
+
+                function drawPortalBackdrop(openProg, zoomScale, emblemFade, errMode) {
+                    ctx.save();
+                    ctx.translate(W * 0.5, H * 0.5);
+                    ctx.scale(zoomScale, zoomScale);
+
+                    if (!errMode) {
+                        const innerGlow = ctx.createRadialGradient(0, 0, 12, 0, 0, Math.max(W, H) * 0.55);
+                        innerGlow.addColorStop(0, `rgba(254, 240, 138, ${(0.3 + 0.68 * openProg).toFixed(2)})`);
+                        innerGlow.addColorStop(0.42, `rgba(212, 175, 55, ${(0.2 + 0.4 * openProg).toFixed(2)})`);
+                        innerGlow.addColorStop(1, 'rgba(7, 11, 20, 0.92)');
+                        ctx.fillStyle = innerGlow;
+                        ctx.fillRect(-W, -H, W * 2, H * 2);
+
+                        if (openProg > 0.04) {
+                            ctx.save();
+                            ctx.globalCompositeOperation = 'lighter';
+                            for (let r = -3; r <= 3; r++) {
+                                const pulse = 0.88 + 0.12 * Math.sin(elapsed * 3.8 + r);
+                                const beamGrad = ctx.createLinearGradient(0, -H * 0.05, r * 140, -H * 0.72);
+                                beamGrad.addColorStop(0, `rgba(254, 240, 138, ${(0.22 * openProg * pulse).toFixed(2)})`);
+                                beamGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+                                ctx.fillStyle = beamGrad;
+                                ctx.beginPath();
+                                ctx.moveTo(0, -H * 0.04);
+                                ctx.lineTo(r * 130 - 45, -H * 0.78);
+                                ctx.lineTo(r * 130 + 45, -H * 0.78);
+                                ctx.closePath();
+                                ctx.fill();
+                            }
+                            ctx.restore();
+
+                            const emblemAlpha = clamp01((openProg - 0.25) / 0.5) * (1 - emblemFade);
+                            if (emblemAlpha > 0.01) {
+                                ctx.save();
+                                ctx.globalAlpha = emblemAlpha;
+                                drawStar(0, -48, 34, 15, '#fde047', '#ffffff');
+                                ctx.fillStyle = '#fef9c3';
+                                ctx.font = '800 30px "Plus Jakarta Sans", system-ui, sans-serif';
+                                ctx.textAlign = 'center';
+                                ctx.fillText('ALMIS PORTAL', 0, 26);
+                                ctx.fillStyle = '#fde047';
+                                ctx.font = '700 13px monospace';
+                                ctx.fillText('ACCESS GRANTED • ĐỐI TÁC ĐÃ XÁC THỰC', 0, 56);
+                                ctx.restore();
+                            }
+                        }
+                    }
+
+                    ctx.restore();
+                }
+
+                function drawDoors(closeAmt, openAmt, zoomScale, lockSpin, isErr, shakeX) {
+                    if (closeAmt <= 0.005 || zoomScale > 4.5) return;
+
+                    ctx.save();
+                    ctx.translate(W * 0.5 + shakeX, H * 0.5);
+                    ctx.scale(zoomScale, zoomScale);
+                    ctx.translate(-W * 0.5, -H * 0.5);
+
+                    const doorW = W * 0.45;
+                    const doorH = H * 0.88;
+                    const topY = (H - doorH) * 0.5;
+                    const meetLeftX = W * 0.5 - doorW;
+                    const meetRightX = W * 0.5;
+                    const offLeftX = -doorW - 50;
+                    const offRightX = W + 50;
+                    const openShift = openAmt * (W * 0.25);
+
+                    const leftX = offLeftX + (meetLeftX - offLeftX) * closeAmt - openShift;
+                    const rightX = offRightX + (meetRightX - offRightX) * closeAmt + openShift;
+
+                    if (!isErr && openAmt < 0.14) {
+                        ctx.fillStyle = 'rgba(5, 8, 17, 0.94)';
+                        ctx.fillRect(0, 0, Math.max(0, leftX + 10), H);
+                        ctx.fillRect(rightX + doorW - 10, 0, W, H);
+                    }
+
+                    [true, false].forEach(isLeft => {
+                        const dx = isLeft ? leftX : rightX;
+                        const grad = ctx.createLinearGradient(dx, topY, dx + doorW, topY + doorH);
+                        grad.addColorStop(0, '#0f172a');
+                        grad.addColorStop(0.5, '#172544');
+                        grad.addColorStop(1, '#070b14');
+                        ctx.fillStyle = grad;
+                        ctx.strokeStyle = isErr ? 'rgba(239, 68, 68, 0.78)' : 'rgba(212, 175, 55, 0.6)';
+                        ctx.lineWidth = 2.2;
+
+                        ctx.beginPath();
+                        ctx.roundRect(dx, topY, doorW, doorH, 20);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.strokeStyle = isErr ? 'rgba(239, 68, 68, 0.18)' : 'rgba(212, 175, 55, 0.16)';
+                        ctx.lineWidth = 1.2;
+                        for (let row = 1; row <= 5; row++) {
+                            const ly = topY + (doorH * row) / 6;
+                            ctx.beginPath();
+                            ctx.moveTo(dx + 24, ly);
+                            ctx.lineTo(dx + doorW - 24, ly);
+                            ctx.stroke();
+                        }
+
+                        const seamX = isLeft ? dx + doorW - 3 : dx + 3;
+                        ctx.strokeStyle = isErr ? '#ef4444' : '#fde047';
+                        ctx.lineWidth = 3.2;
+                        ctx.beginPath();
+                        ctx.moveTo(seamX, topY + 14);
+                        ctx.lineTo(seamX, topY + doorH - 14);
+                        ctx.stroke();
+                    });
+
+                    if (closeAmt > 0.68 && openAmt < 0.65) {
+                        const dialAlpha = clamp01((closeAmt - 0.68) / 0.3) * (1 - clamp01((openAmt - 0.08) / 0.45));
+                        ctx.save();
+                        ctx.globalAlpha = dialAlpha;
+                        ctx.translate(W * 0.5, H * 0.5);
+
+                        ctx.fillStyle = '#090e1a';
+                        ctx.strokeStyle = isErr ? '#ef4444' : '#fde047';
+                        ctx.lineWidth = 3;
+                        ctx.beginPath(); ctx.arc(0, 0, 54, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+                        [42, 28].forEach((r, idx) => {
+                            ctx.save();
+                            ctx.rotate(lockSpin * (idx === 0 ? 1 : -1.5));
+                            ctx.strokeStyle = isErr ? '#f87171' : '#facc15';
+                            ctx.lineWidth = idx === 0 ? 3 : 2.2;
+                            ctx.setLineDash(idx === 0 ? [16, 8] : [9, 6]);
+                            ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+                            ctx.restore();
+                        });
+
+                        ctx.fillStyle = isErr ? '#ef4444' : (lockSpin > 1.8 ? '#4ade80' : '#fde047');
+                        ctx.font = '800 15px "Plus Jakarta Sans", system-ui, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(isErr ? '✕' : (lockSpin > 1.8 ? '✓' : 'ALMIS'), 0, 6);
+                        ctx.restore();
+                    }
+
+                    ctx.restore();
+                }
+
+                function finishAndNavigate() {
+                    if (navigated) return;
+                    navigated = true;
+                    cancelAnimationFrame(rafId);
+                    try { sessionStorage.setItem('almis_portal_zoom_entry', '1'); } catch { }
+                    window.location.href = targetUrl;
+                }
+
+                if (skipBtn) {
+                    skipBtn.addEventListener('click', finishAndNavigate);
+                }
+
+                function step(now) {
+                    const dt = Math.min(0.05, (now - lastTs) / 1000);
+                    lastTs = now;
+                    elapsed += dt;
+                    ctx.clearRect(0, 0, W, H);
+
+                    if (mode === 'success') {
+                        const t = elapsed;
+                        const closeAmt = easeInOutCubic(t / 0.42);
+                        const lockSpin = clamp01((t - 0.36) / 0.56) * Math.PI * 2.2;
+                        const openAmt = easeInOutCubic((t - 0.92) / 0.58);
+                        const zoomT = clamp01((t - 2.15) / 0.80);
+
+                        const portalZoom = 1 + easeInExpo(zoomT) * 2.8;
+                        const doorZoom = 1 + easeInExpo(zoomT) * 3.8;
+                        const emblemFade = clamp01((zoomT - 0.12) / 0.45);
+
+                        if (openAmt > 0.02) {
+                            drawPortalBackdrop(openAmt, portalZoom, emblemFade, false);
+                        }
+
+                        drawDoors(closeAmt, openAmt, doorZoom, lockSpin, false, 0);
+
+                        if (openAmt > 0.05) {
+                            dust.forEach(d => {
+                                d.y -= d.vy * (zoomT > 0 ? 2.8 : 1.0);
+                                if (d.y < 0) d.y = 1;
+                                const px = W * 0.5 + (d.x - 0.5) * W * (1 + zoomT * 0.85);
+                                const py = H * 0.5 + (d.y - 0.5) * H * (1 + zoomT * 0.85);
+                                const tw = 0.45 + 0.55 * Math.sin(elapsed * 4.2 + d.phase);
+                                ctx.fillStyle = d.gold
+                                    ? `rgba(253, 224, 71, ${tw.toFixed(2)})`
+                                    : `rgba(147, 197, 253, ${(tw * 0.72).toFixed(2)})`;
+                                ctx.beginPath();
+                                ctx.arc(px, py, d.r * (1 + zoomT * 1.5), 0, Math.PI * 2);
+                                ctx.fill();
+                            });
+                        }
+
+                        // Warm golden portal flash right before entering Homepage
+                        if (zoomT > 0.25) {
+                            const wash = easeInOutCubic((zoomT - 0.25) / 0.75);
+                            const wg = ctx.createRadialGradient(W * 0.5, H * 0.5, 10, W * 0.5, H * 0.5, Math.max(W, H) * 0.7);
+                            wg.addColorStop(0, `rgba(254, 249, 195, ${(wash * 0.96).toFixed(2)})`);
+                            wg.addColorStop(0.55, `rgba(234, 179, 8, ${(wash * 0.85).toFixed(2)})`);
+                            wg.addColorStop(1, `rgba(7, 11, 20, ${(wash * 0.92).toFixed(2)})`);
+                            ctx.fillStyle = wg;
+                            ctx.fillRect(0, 0, W, H);
+                        }
+
+                        if (t >= 2.95) {
+                            finishAndNavigate();
+                            return;
+                        }
+                        rafId = requestAnimationFrame(step);
+                    } else if (mode === 'fail') {
+                        const t = elapsed;
+                        const closeAmt = easeOutCubic(t / 0.26);
+                        const shake = t > 0.26 && t < 0.82 ? Math.sin((t - 0.26) * 44) * 10 * Math.exp(-(t - 0.26) * 3.2) : 0;
+                        const reopen = t > 0.92 ? easeInOutCubic((t - 0.92) / 0.34) : 0;
+
+                        drawDoors(closeAmt, reopen * 2.2, 1, 0, true, shake);
+
+                        if (t >= 1.28) {
+                            overlay.classList.remove('is-active');
+                            overlay.style.pointerEvents = 'none';
+                            cancelAnimationFrame(rafId);
+                            return;
+                        }
+                        rafId = requestAnimationFrame(step);
+                    }
+                }
+
+                return {
+                    playSuccess: function (url) {
+                        cancelAnimationFrame(rafId);
+                        targetUrl = url || '/Auction';
+                        navigated = false;
+                        mode = 'success';
+                        elapsed = 0;
+                        lastTs = performance.now();
+                        resize();
+                        overlay.style.pointerEvents = 'auto';
+                        overlay.classList.add('is-active');
+                        if (skipBtn) skipBtn.classList.remove('d-none');
+                        rafId = requestAnimationFrame(step);
+                    },
+                    playFail: function () {
+                        cancelAnimationFrame(rafId);
+                        mode = 'fail';
+                        elapsed = 0;
+                        lastTs = performance.now();
+                        resize();
+                        overlay.style.pointerEvents = 'none';
+                        overlay.classList.add('is-active');
+                        if (skipBtn) skipBtn.classList.add('d-none');
+                        rafId = requestAnimationFrame(step);
+                    }
+                };
+            })();
 
             document.getElementById('formRegister')?.addEventListener('submit', function (e) {
                 e.preventDefault();

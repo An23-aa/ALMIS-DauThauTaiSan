@@ -125,6 +125,7 @@ namespace SanGiaoDichTrungGian.Models
     {
         public PhienDauGia Phien { get; set; } = null!;
         public MinhChungGiaoNhan? MinhChung { get; set; }
+        public KetQuaDauGia? KetQua { get; set; }
         public bool IsSeller { get; set; }
         public bool IsBuyer { get; set; }
         public bool IsAdmin { get; set; }
@@ -140,6 +141,8 @@ namespace SanGiaoDichTrungGian.Models
     {
         public List<PhienDauGia> DanhSachPhienChoDuyet { get; set; } = new();
         public List<MinhChungGiaoNhan> DanhSachGiaoNhanChoDuyet { get; set; } = new();
+        public List<PhienDauGia> DanhSachPhuLucChoDuyet { get; set; } = new();
         public List<NguoiDung> DanhSachThanhVien { get; set; } = new();
+        public List<LichSuTinNhiem> LichSuTinNhiemGanDay { get; set; } = new();
     }
 }

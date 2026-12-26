@@ -344,7 +344,7 @@ namespace SanGiaoDichTrungGian.Controllers
                 {
                     ok = true,
                     userName = user.HoVaTen,
-                    message = $"Chào mừng {user.HoVaTen}! Đang mở Sảnh Đấu Thầu ALMIS...",
+                    message = $"Chào mừng {user.HoVaTen}! Đang mở Sảnh Đấu Giá ALMIS...",
                     redirectUrl = targetUrl
                 });
             }
@@ -506,8 +506,19 @@ namespace SanGiaoDichTrungGian.Controllers
                 .OrderByDescending(y => y.ThoiDiemTao)
                 .FirstOrDefaultAsync();
 
+            // Lấy danh sách biến động điểm tín nhiệm của người dùng
+            var trustHistory = await _context.LichSuTinNhiems
+                .Include(l => l.PhienDauGia)
+                    .ThenInclude(p => p!.TaiSan)
+                .Include(l => l.NguoiDuyet)
+                .Where(l => l.MaNguoiDung == userId)
+                .OrderByDescending(l => l.ThoiGian)
+                .Take(15)
+                .ToListAsync();
+
             ViewBag.PendingRequest = pendingRequest;
             ViewBag.MyDeals = myDeals;
+            ViewBag.TrustHistory = trustHistory;
             return View(user);
         }
 
@@ -582,34 +593,40 @@ namespace SanGiaoDichTrungGian.Controllers
 
             string? anhMatTruocMoi = null;
             string? anhMatSauMoi = null;
-            string uploadDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "kyc");
-            if (!Directory.Exists(uploadDir))
+            string privateKycDir = Path.Combine(_env.ContentRootPath, "Storage", "PrivateDocs", "kyc");
+            if (!Directory.Exists(privateKycDir))
             {
-                Directory.CreateDirectory(uploadDir);
+                Directory.CreateDirectory(privateKycDir);
             }
 
             if (model.FileAnhCCCDMatTruoc != null && model.FileAnhCCCDMatTruoc.Length > 0)
             {
-                string ext = Path.GetExtension(model.FileAnhCCCDMatTruoc.FileName);
-                string fileName = $"update_cccd_front_{userId}_{Guid.NewGuid()}{ext}";
-                string filePath = Path.Combine(uploadDir, fileName);
-                using (var stream = new FileStream(filePath, FileMode.Create))
+                string ext = Path.GetExtension(model.FileAnhCCCDMatTruoc.FileName).ToLowerInvariant();
+                if (new[] { ".jpg", ".jpeg", ".png", ".webp" }.Contains(ext))
                 {
-                    await model.FileAnhCCCDMatTruoc.CopyToAsync(stream);
+                    string fileName = $"update_cccd_front_{userId}_{Guid.NewGuid():N}{ext}";
+                    string filePath = Path.Combine(privateKycDir, fileName);
+                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    {
+                        await model.FileAnhCCCDMatTruoc.CopyToAsync(stream);
+                    }
+                    anhMatTruocMoi = $"kyc/{fileName}";
                 }
-                anhMatTruocMoi = $"/uploads/kyc/{fileName}";
             }
 
             if (model.FileAnhCCCDMatSau != null && model.FileAnhCCCDMatSau.Length > 0)
             {
-                string ext = Path.GetExtension(model.FileAnhCCCDMatSau.FileName);
-                string fileName = $"update_cccd_back_{userId}_{Guid.NewGuid()}{ext}";
-                string filePath = Path.Combine(uploadDir, fileName);
-                using (var stream = new FileStream(filePath, FileMode.Create))
+                string ext = Path.GetExtension(model.FileAnhCCCDMatSau.FileName).ToLowerInvariant();
+                if (new[] { ".jpg", ".jpeg", ".png", ".webp" }.Contains(ext))
                 {
-                    await model.FileAnhCCCDMatSau.CopyToAsync(stream);
+                    string fileName = $"update_cccd_back_{userId}_{Guid.NewGuid():N}{ext}";
+                    string filePath = Path.Combine(privateKycDir, fileName);
+                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    {
+                        await model.FileAnhCCCDMatSau.CopyToAsync(stream);
+                    }
+                    anhMatSauMoi = $"kyc/{fileName}";
                 }
-                anhMatSauMoi = $"/uploads/kyc/{fileName}";
             }
 
             var request = new YeuCauDoiThongTin

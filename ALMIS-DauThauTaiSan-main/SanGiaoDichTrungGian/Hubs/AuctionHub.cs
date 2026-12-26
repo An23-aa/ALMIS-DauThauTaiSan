@@ -1,9 +1,9 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.SignalR;
+﻿using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using SanGiaoDichTrungGian.Models;
 using SanGiaoDichTrungGian.Services;
 using System.Collections.Concurrent;
+using System.Data;
 using System.Security.Claims;
 
 namespace SanGiaoDichTrungGian.Hubs
@@ -27,6 +27,22 @@ namespace SanGiaoDichTrungGian.Hubs
             if (userId == 0)
             {
                 await Clients.Caller.SendAsync("ReceiveBidError", "Vui lòng đăng nhập để tham gia phòng đấu giá!");
+                return;
+            }
+
+            var user = await _context.NguoiDungs.AsNoTracking().FirstOrDefaultAsync(u => u.MaNguoiDung == userId);
+            if (user == null || user.IsBlocked)
+            {
+                await Clients.Caller.SendAsync("ReceiveBidError", "Tài khoản của bạn đã bị khóa quyền truy cập phòng đấu giá!");
+                return;
+            }
+
+            var auction = await _context.PhienDauGias.AsNoTracking().FirstOrDefaultAsync(p => p.MaPhien == maPhien);
+            bool isPrivileged = auction != null &&
+                (auction.MaNguoiBan == userId || Context.User?.IsInRole("ADMIN") == true || Context.User?.IsInRole("MODERATOR") == true);
+            if (auction == null || (auction.TrangThaiKiemDuyet != "DA_DUYET_LEN_SAN" && !isPrivileged))
+            {
+                await Clients.Caller.SendAsync("ReceiveBidError", "Phiên đấu giá chưa được phép mở hoặc bạn không có quyền truy cập!");
                 return;
             }
 
@@ -164,81 +180,132 @@ namespace SanGiaoDichTrungGian.Hubs
                 return;
             }
 
-            var auction = await _context.PhienDauGias
-                .Include(p => p.DanhSachLuotDau)
-                .Include(p => p.DanhSachBaoLanh)
-                .FirstOrDefaultAsync(p => p.MaPhien == maPhien);
-
-            if (auction == null)
+            if (giaDau <= 0 || giaDau > 1_000_000_000_000m)
             {
-                await Clients.Caller.SendAsync("ReceiveBidError", "Không tìm thấy phiên đấu giá!");
+                await Clients.Caller.SendAsync("ReceiveBidError", "Số tiền đặt giá không hợp lệ!");
                 return;
             }
 
-            if (auction.TrangThaiKiemDuyet != "DA_DUYET_LEN_SAN")
+            var currentUser = await _context.NguoiDungs.AsNoTracking().FirstOrDefaultAsync(u => u.MaNguoiDung == userId);
+            if (currentUser == null || currentUser.IsBlocked)
             {
-                await Clients.Caller.SendAsync("ReceiveBidError", "Phiên đấu giá chưa được Admin phê duyệt giấy tờ kiểm định!");
+                await Clients.Caller.SendAsync("ReceiveBidError", "Tài khoản của bạn đang bị khóa quyền giao dịch trên hệ thống!");
                 return;
             }
 
-            if (auction.TrangThai != "DANG_DIEN_RA" || DateTime.UtcNow > auction.ThoiDiemKetThuc)
-            {
-                await Clients.Caller.SendAsync("ReceiveBidError", "Phiên đấu giá đã kết thúc hoặc đang tạm khóa!");
-                return;
-            }
+            decimal newPrice = 0m;
+            decimal stepPrice = 0m;
+            int totalBids = 0;
+            int userTrustScore = 5;
+            int extensionCount = 0;
+            bool daGiaHan = false;
+            string utcEndIso = string.Empty;
+            string nowTimeStr = string.Empty;
+            string maskedName = MaskFullName(currentUser.HoVaTen);
+            string chatBidText = string.Empty;
+            string chatTimeStr = string.Empty;
 
-            if (auction.MaNguoiBan == userId)
+            // GIAO DỊCH NGUYÊN TỬ + KHÓA HÀNG PESSIMISTIC (UPDLOCK, ROWLOCK) NGĂN RACE CONDITION ĐẶT GIÁ ĐỒNG THỜI
+            await using var tx = await _context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
+            try
             {
-                await Clients.Caller.SendAsync("ReceiveBidError", "Bạn là người bán, không thể tự đặt giá cho sản phẩm của mình!");
-                return;
-            }
+                var auction = await _context.PhienDauGias
+                    .FromSqlInterpolated($"SELECT * FROM PhienDauGia WITH (UPDLOCK, ROWLOCK) WHERE MaPhien = {maPhien}")
+                    .FirstOrDefaultAsync();
 
-            // 1. KIỂM TRA ĐIỂM TÍN NHIỆM (GATEKEEPING / ĐẶT GHẾ TRƯỚC)
-            var userCredit = await _context.TinNhiemNguoiDungs.FirstOrDefaultAsync(t => t.MaNguoiDung == userId);
-            if (userCredit == null)
-            {
-                userCredit = new TinNhiemNguoiDung
+                if (auction == null)
                 {
-                    MaNguoiDung = userId,
-                    DiemTinNhiem = 5, // Mặc định 5 điểm khi mới mở tài khoản
-                    HanMucKhaDung = 20000000m,
-                    HanMucTamKhoa = 0m,
-                    TongHanMuc = 20000000m,
-                    DiemUyTin = 50,
-                    NgayCapNhat = DateTime.UtcNow
-                };
-                _context.TinNhiemNguoiDungs.Add(userCredit);
-                await _context.SaveChangesAsync();
-            }
+                    await tx.RollbackAsync();
+                    await Clients.Caller.SendAsync("ReceiveBidError", "Không tìm thấy phiên đấu giá!");
+                    return;
+                }
 
-            if (userCredit.IsBlacklisted)
-            {
-                await Clients.Caller.SendAsync("ReceiveBidError", "Tài khoản của bạn đã bị đưa vào Blacklist do vi phạm quy chế hoặc bùng kèo!");
-                return;
-            }
+                var now = DateTime.UtcNow;
 
-            // Kiểm tra ngưỡng điểm tín nhiệm yêu cầu của phiên
-            if (userCredit.DiemTinNhiem < auction.DiemTinNhiemYeuCau)
-            {
-                await Clients.Caller.SendAsync("ReceiveBidError", 
-                    $"Bạn chưa đủ Điểm Tín Nhiệm để tham gia phiên này! Phiên này yêu cầu tối thiểu {auction.DiemTinNhiemYeuCau}/7 điểm (điểm của bạn hiện tại là {userCredit.DiemTinNhiem}/7). Vui lòng tích lũy thêm uy tín từ các phiên phổ thông trước.");
-                return;
-            }
+                if (auction.TrangThaiKiemDuyet != "DA_DUYET_LEN_SAN")
+                {
+                    await tx.RollbackAsync();
+                    await Clients.Caller.SendAsync("ReceiveBidError", "Phiên đấu giá chưa được Hội đồng thẩm định phê duyệt mở sàn!");
+                    return;
+                }
 
-            // 2. Kiểm tra bước giá hợp lệ
-            decimal minRequired = auction.TongLuotDau == 0 
-                ? auction.GiaKhoiDiem 
-                : auction.GiaHienTai + auction.BuocGiaToiThieu;
+                if (auction.TrangThai != "DANG_DIEN_RA" || now > auction.ThoiDiemKetThuc)
+                {
+                    await tx.RollbackAsync();
+                    await Clients.Caller.SendAsync("ReceiveBidError", "Phiên đấu giá đã kết thúc hoặc đang tạm khóa nhận giá!");
+                    return;
+                }
 
-            if (giaDau < minRequired)
-            {
-                await Clients.Caller.SendAsync("ReceiveBidError", $"Giá đặt không hợp lệ! Mức giá tối thiểu tiếp theo phải từ {minRequired:N0} VNĐ.");
-                return;
-            }
+                if (auction.MaNguoiBan == userId)
+                {
+                    await tx.RollbackAsync();
+                    await Clients.Caller.SendAsync("ReceiveBidError", "Cán bộ đề xuất/người bán không được tự đặt giá cho tài sản của mình!");
+                    return;
+                }
 
-            // 3. Chuyển trạng thái lượt bid của người dẫn đầu trước đó thành BI_VUOT_GIA
-            if (auction.MaNguoiThangCuoc.HasValue && auction.MaNguoiThangCuoc.Value != userId)
-            {
+                if (auction.MaNguoiThangCuoc.HasValue && auction.MaNguoiThangCuoc.Value == userId)
+                {
+                    await tx.RollbackAsync();
+                    await Clients.Caller.SendAsync("ReceiveBidError", "Bạn đang là người dẫn đầu mức giá cao nhất hiện tại, không thể tự trả giá vượt chính mình!");
+                    return;
+                }
+
+                // 1. Kiểm tra Điểm Tín Nhiệm (Gatekeeping)
+                var userCredit = await _context.TinNhiemNguoiDungs.FirstOrDefaultAsync(t => t.MaNguoiDung == userId);
+                if (userCredit == null)
+                {
+                    userCredit = new TinNhiemNguoiDung
+                    {
+                        MaNguoiDung = userId,
+                        DiemTinNhiem = 5,
+                        HanMucKhaDung = 20000000m,
+                        HanMucTamKhoa = 0m,
+                        TongHanMuc = 20000000m,
+                        DiemUyTin = 50,
+                        NgayCapNhat = now
+                    };
+                    _context.TinNhiemNguoiDungs.Add(userCredit);
+                    _context.LichSuTinNhiems.Add(new LichSuTinNhiem
+                    {
+                        MaNguoiDung = userId,
+                        DiemCu = 5,
+                        DiemMoi = 5,
+                        ChenhLech = 0,
+                        LoaiBienDong = "KHOI_TAO",
+                        LyDo = "Khởi tạo hồ sơ tín nhiệm mặc định 5/7 sao khi tham gia đấu giá",
+                        ThoiGian = now
+                    });
+                }
+
+                if (userCredit.IsBlacklisted)
+                {
+                    await tx.RollbackAsync();
+                    await Clients.Caller.SendAsync("ReceiveBidError", "Tài khoản của bạn đã bị đưa vào danh sách hạn chế (Blacklist) do vi phạm quy chế!");
+                    return;
+                }
+
+                if (userCredit.DiemTinNhiem < auction.DiemTinNhiemYeuCau)
+                {
+                    await tx.RollbackAsync();
+                    await Clients.Caller.SendAsync("ReceiveBidError",
+                        $"Bạn chưa đủ Điểm Tín Nhiệm! Phiên này yêu cầu tối thiểu {auction.DiemTinNhiemYeuCau}/7 sao (hiện có {userCredit.DiemTinNhiem}/7 sao).");
+                    return;
+                }
+
+                // 2. Kiểm tra bước giá hợp lệ dựa trên trạng thái vừa khóa
+                decimal minRequired = auction.TongLuotDau == 0
+                    ? auction.GiaKhoiDiem
+                    : auction.GiaHienTai + auction.BuocGiaToiThieu;
+
+                if (giaDau < minRequired)
+                {
+                    await tx.RollbackAsync();
+                    await Clients.Caller.SendAsync("ReceiveBidError",
+                        $"Giá không còn hợp lệ (hoặc đã có đối tác khác nhanh tay hơn)! Mức giá tối thiểu tiếp theo phải từ {minRequired:N0} VNĐ.");
+                    return;
+                }
+
+                // 3. Chuyển trạng thái lượt bid dẫn đầu trước đó thành BI_VUOT_GIA
                 var prevBids = await _context.LuotDauGias
                     .Where(l => l.MaPhien == maPhien && l.TrangThai == "DANG_DAN_DAU")
                     .ToListAsync();
@@ -246,62 +313,83 @@ namespace SanGiaoDichTrungGian.Hubs
                 {
                     b.TrangThai = "BI_VUOT_GIA";
                 }
+
+                // 4. Ghi nhận lượt đấu giá mới
+                var newBid = new LuotDauGia
+                {
+                    MaPhien = maPhien,
+                    MaNguoiDau = userId,
+                    GiaDau = giaDau,
+                    ThoiDiemDau = now,
+                    TrangThai = "DANG_DAN_DAU"
+                };
+                _context.LuotDauGias.Add(newBid);
+
+                // 5. Cập nhật trạng thái Phiên
+                auction.GiaHienTai = giaDau;
+                auction.TongLuotDau += 1;
+                auction.MaNguoiThangCuoc = userId;
+
+                // 6. Cơ chế Anti-Sniping thống nhất: Trong 30 giây cuối -> cộng +45 giây, giới hạn tối đa 10 lần gia hạn
+                var remainingSeconds = (auction.ThoiDiemKetThuc - now).TotalSeconds;
+                if (remainingSeconds > 0 && remainingSeconds <= 30 && auction.SoLanGiaHan < 10)
+                {
+                    auction.ThoiDiemKetThuc = auction.ThoiDiemKetThuc.AddSeconds(45);
+                    auction.SoLanGiaHan += 1;
+                    daGiaHan = true;
+                }
+
+                chatBidText = $"đã đặt giá {giaDau:N0} VNĐ (Tín nhiệm: {userCredit.DiemTinNhiem}/7 ⭐)"
+                    + (daGiaHan ? $" • [Anti-Sniping +{45}s lần {auction.SoLanGiaHan}/10]" : "");
+                var bidChatMsg = new TinNhanPhien
+                {
+                    MaPhien = maPhien,
+                    MaNguoiGui = userId,
+                    TenNguoiGui = maskedName,
+                    NoiDung = chatBidText,
+                    LoaiTinNhan = "DAT_GIA",
+                    ThoiGianGui = now
+                };
+                _context.TinNhanPhiens.Add(bidChatMsg);
+
+                await _context.SaveChangesAsync();
+                await tx.CommitAsync();
+
+                newPrice = auction.GiaHienTai;
+                stepPrice = auction.BuocGiaToiThieu;
+                totalBids = auction.TongLuotDau;
+                userTrustScore = userCredit.DiemTinNhiem;
+                extensionCount = auction.SoLanGiaHan;
+                utcEndIso = DateTime.SpecifyKind(auction.ThoiDiemKetThuc, DateTimeKind.Utc).ToString("o");
+                nowTimeStr = now.ToString("HH:mm:ss");
+                chatTimeStr = now.ToLocalTime().ToString("HH:mm:ss");
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                await tx.RollbackAsync();
+                await Clients.Caller.SendAsync("ReceiveBidError", "Phiên vừa có cập nhật đồng thời từ đối tác khác, vui lòng kiểm tra giá mới và đặt lại!");
+                return;
+            }
+            catch (Exception)
+            {
+                await tx.RollbackAsync();
+                await Clients.Caller.SendAsync("ReceiveBidError", "Có lỗi giao dịch khi ghi nhận lượt đặt giá, vui lòng thử lại!");
+                return;
             }
 
-            // 6. Ghi nhận Lượt đấu giá mới
-            var newBid = new LuotDauGia
-            {
-                MaPhien = maPhien,
-                MaNguoiDau = userId,
-                GiaDau = giaDau,
-                ThoiDiemDau = DateTime.UtcNow,
-                TrangThai = "DANG_DAN_DAU"
-            };
-            _context.LuotDauGias.Add(newBid);
-
-            // 7. Cập nhật Phiên đấu giá
-            auction.GiaHienTai = giaDau;
-            auction.TongLuotDau += 1;
-            auction.MaNguoiThangCuoc = userId;
-
-            // 8. Thuật toán Anti-Sniping (Soft Close)
-            bool daGiaHan = false;
-            var remainingSeconds = (auction.ThoiDiemKetThuc - DateTime.UtcNow).TotalSeconds;
-            if (remainingSeconds < 20 && remainingSeconds > 0)
-            {
-                auction.ThoiDiemKetThuc = DateTime.UtcNow.AddSeconds(45);
-                daGiaHan = true;
-            }
-
-            var currentUser = await _context.NguoiDungs.FindAsync(userId);
-            string maskedName = MaskFullName(currentUser?.HoVaTen ?? "Người dùng");
-
-            var bidChatMsg = new TinNhanPhien
-            {
-                MaPhien = maPhien,
-                MaNguoiGui = userId,
-                TenNguoiGui = maskedName,
-                NoiDung = $"đã đặt giá {giaDau:N0} VNĐ (Tín nhiệm: {userCredit.DiemTinNhiem}/7 ⭐)",
-                LoaiTinNhan = "DAT_GIA",
-                ThoiGianGui = DateTime.UtcNow
-            };
-            _context.TinNhanPhiens.Add(bidChatMsg);
-
-            await _context.SaveChangesAsync();
-
-            // 9. Phát sóng WebSocket Real-time
-            string utcEndIso = DateTime.SpecifyKind(auction.ThoiDiemKetThuc, DateTimeKind.Utc).ToString("o");
+            // 7. Phát sóng WebSocket Real-time sau khi DB Commit thành công 100%
             await Clients.Group($"Auction_{maPhien}").SendAsync("ReceiveNewBid", new
             {
                 maPhien = maPhien,
-                giaHienTai = auction.GiaHienTai,
-                giaHienTaiFormatted = $"{auction.GiaHienTai:N0} VNĐ",
-                buocGiaTiepTheo = auction.GiaHienTai + auction.BuocGiaToiThieu,
+                giaHienTai = newPrice,
+                giaHienTaiFormatted = $"{newPrice:N0} VNĐ",
+                buocGiaTiepTheo = newPrice + stepPrice,
                 tenNguoiDau = maskedName,
                 nguoiDauTen = maskedName,
-                diemTinNhiem = userCredit.DiemTinNhiem,
-                tongLuotDau = auction.TongLuotDau,
-                thoiDiemDau = DateTime.UtcNow.ToString("HH:mm:ss"),
+                diemTinNhiem = userTrustScore,
+                tongLuotDau = totalBids,
+                soLanGiaHan = extensionCount,
+                thoiDiemDau = nowTimeStr,
                 thoiDiemKetThuc = utcEndIso,
                 thoiDiemKetThucIso = utcEndIso,
                 daGiaHan = daGiaHan
@@ -310,10 +398,10 @@ namespace SanGiaoDichTrungGian.Hubs
             await Clients.Group($"Auction_{maPhien}").SendAsync("ReceiveChatMessage", new
             {
                 tenNguoiGui = maskedName,
-                diemTinNhiem = userCredit.DiemTinNhiem,
-                noiDung = bidChatMsg.NoiDung,
+                diemTinNhiem = userTrustScore,
+                noiDung = chatBidText,
                 loaiTinNhan = "DAT_GIA",
-                thoiGian = bidChatMsg.ThoiGianGui.ToLocalTime().ToString("HH:mm:ss")
+                thoiGian = chatTimeStr
             });
         }
 
@@ -327,14 +415,20 @@ namespace SanGiaoDichTrungGian.Hubs
             }
             if (string.IsNullOrWhiteSpace(message)) return;
 
+            var user = await _context.NguoiDungs.AsNoTracking().FirstOrDefaultAsync(u => u.MaNguoiDung == userId);
+            if (user == null || user.IsBlocked)
+            {
+                await Clients.Caller.SendAsync("ReceiveChatError", "Tài khoản đang bị khóa, không thể gửi tin nhắn.");
+                return;
+            }
+
             var trimmedMsg = message.Trim();
             if (trimmedMsg.Length > 500)
                 trimmedMsg = trimmedMsg.Substring(0, 500);
 
-            var user = await _context.NguoiDungs.FindAsync(userId);
             var credit = await _context.TinNhiemNguoiDungs.FirstOrDefaultAsync(t => t.MaNguoiDung == userId);
             int score = credit?.DiemTinNhiem ?? 5;
-            string maskedName = MaskFullName(user?.HoVaTen ?? "Đối tác");
+            string maskedName = MaskFullName(user.HoVaTen);
 
             var chat = new TinNhanPhien
             {

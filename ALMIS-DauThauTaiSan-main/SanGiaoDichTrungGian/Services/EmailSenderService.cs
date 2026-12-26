@@ -23,7 +23,7 @@ namespace SanGiaoDichTrungGian.Services
         public async Task<bool> SendVerificationEmailAsync(string toEmail, string toName, string otpCode)
         {
             string title = "Kích Hoạt Tài Khoản Hệ Thống ALMIS";
-            string description = "Cảm ơn bạn đã đăng ký tài khoản tại Hệ thống Quản lý Đấu thầu Tài sản Doanh nghiệp ALMIS. Vui lòng nhập mã OTP 6 số dưới đây để xác thực email và kích hoạt tài khoản của bạn:";
+            string description = "Cảm ơn bạn đã đăng ký tài khoản tại Hệ thống Quản lý Đấu giá Thanh lý Tài sản Doanh nghiệp ALMIS. Vui lòng nhập mã OTP 6 số dưới đây để xác thực email và kích hoạt tài khoản của bạn:";
             return await SendEmailInternalAsync(toEmail, toName, otpCode, $"[ALMIS] Mã OTP kích hoạt tài khoản của bạn: {otpCode}", title, description);
         }
 
@@ -37,7 +37,7 @@ namespace SanGiaoDichTrungGian.Services
         private async Task<bool> SendEmailInternalAsync(string toEmail, string toName, string otpCode, string subject, string title, string description)
         {
             var senderEmail = _config["EmailSettings:SenderEmail"] ?? "";
-            var senderName = _config["EmailSettings:SenderName"] ?? "Hệ Thống ALMIS - Đấu Thầu Tài Sản";
+            var senderName = _config["EmailSettings:SenderName"] ?? "Hệ Thống ALMIS - Đấu Giá Thanh Lý Tài Sản";
             var smtpServer = _config["EmailSettings:SmtpServer"] ?? "smtp.gmail.com";
             var smtpPort = int.TryParse(_config["EmailSettings:SmtpPort"], out var p) ? p : 587;
             var appPassword = _config["EmailSettings:AppPassword"] ?? "";
@@ -60,7 +60,7 @@ namespace SanGiaoDichTrungGian.Services
                             <h1 style=""margin: 0; font-size: 24px; font-weight: 800; color: #ffffff; letter-spacing: 1px;"">
                                 🏢 ALMIS <span style=""color: #eab308; font-size: 16px; font-weight: 600;"">ENTERPRISE AUCTION</span>
                             </h1>
-                            <p style=""margin: 5px 0 0; color: #94a3b8; font-size: 13px;"">Hệ thống Thông tin Quản lý Đấu thầu Tài sản Doanh nghiệp</p>
+                            <p style=""margin: 5px 0 0; color: #94a3b8; font-size: 13px;"">Hệ thống Thông tin Quản lý Đấu giá Thanh lý Tài sản Doanh nghiệp</p>
                         </td>
                     </tr>
                     <!-- Content -->
@@ -90,7 +90,7 @@ namespace SanGiaoDichTrungGian.Services
                     <tr>
                         <td style=""padding: 24px 40px; background-color: #0b111e; border-top: 1px solid #1e293b; text-align: center; font-size: 12px; color: #64748b;"">
                             <p style=""margin: 0 0 4px;"">Email được gửi từ máy chủ: <span style=""color: #94a3b8;"">{senderEmail}</span></p>
-                            <p style=""margin: 0;"">&copy; {DateTime.UtcNow.Year} ALMIS Enterprise Platform. Đấu thầu tài sản minh bạch thời gian thực.</p>
+                            <p style=""margin: 0;"">&copy; {DateTime.UtcNow.Year} ALMIS Enterprise Platform. Đấu giá thanh lý tài sản minh bạch thời gian thực.</p>
                         </td>
                     </tr>
                 </table>

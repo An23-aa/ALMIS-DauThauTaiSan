@@ -167,6 +167,7 @@ namespace SanGiaoDichTrungGian.Services
                 .CountAsync(p => p.TrangThaiKiemDuyet == "CHO_ADMIN_DUYET");
 
             snapshot.ActiveAuctions = await _context.PhienDauGias
+                .Include(p => p.TaiSan)
                 .AsNoTracking()
                 .Where(p => p.TrangThaiKiemDuyet == "DA_DUYET_LEN_SAN"
                             && p.TrangThai == "DANG_DIEN_RA"
@@ -176,8 +177,8 @@ namespace SanGiaoDichTrungGian.Services
                 .Select(p => new AuctionSnapshot
                 {
                     MaPhien = p.MaPhien,
-                    TieuDe = p.TieuDe,
-                    DanhMuc = p.DanhMuc,
+                    TieuDe = p.TaiSan != null ? p.TaiSan.TenTaiSan : $"Tài sản #{p.MaTaiSan}",
+                    DanhMuc = p.TaiSan != null ? p.TaiSan.DanhMuc : "KHAC",
                     GiaKhoiDiem = p.GiaKhoiDiem,
                     GiaHienTai = p.GiaHienTai,
                     BuocGiaToiThieu = p.BuocGiaToiThieu,
@@ -218,13 +219,14 @@ namespace SanGiaoDichTrungGian.Services
         private Task<AuctionSnapshot?> QueryAuctionSnapshotAsync(long roomId)
         {
             return _context.PhienDauGias
+                .Include(p => p.TaiSan)
                 .AsNoTracking()
                 .Where(p => p.MaPhien == roomId)
                 .Select(p => new AuctionSnapshot
                 {
                     MaPhien = p.MaPhien,
-                    TieuDe = p.TieuDe,
-                    DanhMuc = p.DanhMuc,
+                    TieuDe = p.TaiSan != null ? p.TaiSan.TenTaiSan : $"Tài sản #{p.MaTaiSan}",
+                    DanhMuc = p.TaiSan != null ? p.TaiSan.DanhMuc : "KHAC",
                     GiaKhoiDiem = p.GiaKhoiDiem,
                     GiaHienTai = p.GiaHienTai,
                     BuocGiaToiThieu = p.BuocGiaToiThieu,
@@ -349,7 +351,7 @@ namespace SanGiaoDichTrungGian.Services
         private static string BuildGeminiSystemPrompt(LiveContextSnapshot ctx)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("Bạn là Trợ Lý AI chuyên biệt của hệ thống web ALMIS (Hệ thống thông tin quản lý đấu thầu tài sản và đánh giá năng lực đối tác trong doanh nghiệp).");
+            sb.AppendLine("Bạn là Trợ Lý AI chuyên biệt của hệ thống web ALMIS (Hệ thống thông tin quản lý đấu giá thanh lý tài sản và đánh giá tín nhiệm đối tác trong doanh nghiệp).");
             sb.AppendLine();
             sb.AppendLine("NGUYÊN TẮC BẮT BUỘC (KHÔNG ĐƯỢC VI PHẠM):");
             sb.AppendLine("1. GIAO TIẾP TỰ NHIÊN & HỎI GÌ ĐÁP ĐÓ: Trò chuyện thân thiện, tự nhiên bằng tiếng Việt như trợ lý con người thật (biết chào hỏi, hỏi thăm xã giao, cảm ơn, tạm biệt, nối tiếp mạch hội thoại trước). Khi hỏi nghiệp vụ hay dữ liệu trên web, trả lời đúng trọng tâm câu hỏi dựa trên hệ thống ALMIS.");
@@ -358,11 +360,11 @@ namespace SanGiaoDichTrungGian.Services
             sb.AppendLine();
             sb.AppendLine("KIẾN THỨC NGHIỆP VỤ CHÍNH XÁC CỦA WEB ALMIS:");
             sb.AppendLine("- Tài khoản & Đăng nhập (/Account/Login, /Account/Register, /Account/ForgotPassword, /Account/Profile, /Account/RequestProfileUpdate): Đăng ký có gửi OTP qua Email; tài khoản mới có 5/7 sao Điểm Tín Nhiệm; sửa CCCD/ngân hàng qua Yêu Cầu Cập Nhật Hồ Sơ Định Danh chờ Admin duyệt.");
-            sb.AppendLine("- Sảnh Đấu Thầu (/Auction): Lọc theo Đang Diễn Ra, Hẹn Giờ (Sắp Diễn Ra), Đã Kết Thúc, danh mục (Xe công vụ, Thiết bị CNTT, Máy móc/Khác) và ô tìm kiếm. Khách chưa đăng nhập chỉ xem được Sảnh Đấu Thầu; bấm Vào Phòng Đấu Giá (/Auction/Room/{id}) bắt buộc phải Đăng nhập.");
+            sb.AppendLine("- Sảnh Đấu Giá (/Auction): Lọc theo Đang Diễn Ra, Hẹn Giờ (Sắp Diễn Ra), Đã Kết Thúc, danh mục (Xe công vụ, Thiết bị CNTT, Máy móc/Khác) và ô tìm kiếm. Khách chưa đăng nhập chỉ xem được Sảnh Đấu Giá; bấm Vào Phòng Đấu Giá (/Auction/Room/{id}) bắt buộc phải Đăng nhập.");
             sb.AppendLine("- Lập Đề Xuất Thanh Lý (/Auction/Create): Tải ảnh, video, hồ sơ pháp lý (cà vẹt xe, hóa đơn VAT, phiếu kiểm định), chọn ngưỡng tín nhiệm 5-7 sao, giá khởi điểm, bước giá, thời lượng -> gửi Hội đồng thẩm định duyệt.");
-            sb.AppendLine("- Hội Đồng Thẩm Định (/Auction/AdminApprovals): Duyệt/từ chối hồ sơ lên sàn, đối soát biên bản bàn giao (+1 sao hoặc phạt -3 sao), quản lý phân quyền (USER, MODERATOR, ADMIN).");
-            sb.AppendLine("- Phòng Đấu Giá SignalR (/Auction/Room/{id}): Đấu giá thời gian thực qua WebSockets, ẩn danh người đặt dạng An *** Hoàng, Anti-Sniping tự gia hạn +45 giây khi đặt ở 30 giây cuối, cấm chủ tài sản tự đặt giá phiên của mình, hỗ trợ Chat trực tiếp (cần đăng nhập) và Live Camera WebRTC cho chủ tài sản phát trực tiếp hình/tiếng vừa xem vừa đặt giá.");
-            sb.AppendLine("- Kết thúc & Bàn giao (/Auction/Delivery/{id}, /Auction/MyAuctions): Hết giờ mở khóa SĐT/Email người thắng + bảng xếp hạng từ cao xuống thấp cho Chủ tài sản/Hội đồng; hai bên tự ký hợp đồng kinh tế và chuyển khoản ngoài hệ thống (không thu phí sàn, không ví ảo, không COD), tải biên bản bàn giao có chữ ký để Hội đồng duyệt nâng điểm tối đa 7/7 sao. Nếu người thắng bùng kèo, kích hoạt chuyển quyền cho đối tác Hạng 2 (Runner-up) và hạ tín nhiệm người vi phạm về 1/7 sao.");
+            sb.AppendLine("- Hội Đồng Thẩm Định (/Auction/AdminApprovals): Duyệt/từ chối hồ sơ lên sàn, đối soát hợp đồng, biên bản bàn giao & chứng từ khiếu nại (+1 sao hoặc phạt cố định -2 sao bên vi phạm), quản lý phân quyền (USER, MODERATOR, ADMIN).");
+            sb.AppendLine("- Phòng Đấu Giá SignalR (/Auction/Room/{id}): Đấu giá thời gian thực qua WebSockets, ẩn danh người đặt dạng An *** Hoàng, Anti-Sniping tự gia hạn +45 giây khi đặt ở 30 giây cuối (tối đa 10 lần), cấm chủ tài sản tự đặt giá phiên của mình, cấm người dẫn đầu tự trả vượt giá mình, hỗ trợ Chat trực tiếp (cần đăng nhập) và Live Camera WebRTC.");
+            sb.AppendLine("- Kết thúc, Hợp đồng & Bàn giao (/Auction/Contract/{id}, /Auction/Delivery/{id}, /Auction/MyAuctions): Hết giờ mở khóa thông tin người thắng kèm bảng xếp hạng; xem/in Hợp đồng điện tử, tải bản scan Hợp đồng đã ký, biên bản bàn giao hoặc gửi khiếu nại 2 chiều kèm bằng chứng lên Hội đồng (+1 sao khi hoàn tất hoặc phạt -2 sao bên vi phạm); kích hoạt Đối tác kế cận (Hạng 2) hoặc Đấu giá lại tài sản.");
 
             if (ctx.User != null)
                 sb.AppendLine($"Người dùng hiện tại: {ctx.User.HoVaTen} | Vai trò: {ctx.User.VaiTro} | Điểm tín nhiệm: {ctx.User.DiemTinNhiem}/7 sao | Đề xuất: {ctx.User.ProposalCount} | Đã đặt giá: {ctx.User.BidCount} | Chờ bàn giao: {ctx.User.WonDeliveryCount}.");
@@ -589,7 +591,7 @@ namespace SanGiaoDichTrungGian.Services
             {
                 var sb = new StringBuilder();
                 sb.AppendLine($"Đừng lo{userCall}, web **ALMIS** dùng đơn giản lắm, bạn chỉ cần nhớ **3 bước chính**:");
-                sb.AppendLine("1. **Xem & Đấu giá**: Vào **Sảnh Đấu Thầu** (`/Auction`), đăng nhập tài khoản (có sẵn `5/7 ⭐`), vào phòng và bấm **Gõ Búa Đặt Giá**.");
+                sb.AppendLine("1. **Xem & Đấu giá**: Vào **Sảnh Đấu Giá** (`/Auction`), đăng nhập tài khoản (có sẵn `5/7 ⭐`), vào phòng và bấm **Gõ Búa Đặt Giá**.");
                 sb.AppendLine("2. **Muốn thanh lý tài sản**: Vào **Lập Đề Xuất** (`/Auction/Create`) tải ảnh, video và giấy tờ nguồn gốc lên để Hội đồng duyệt.");
                 sb.AppendLine("3. **Sau khi thắng phiên**: Liên hệ trực tiếp theo thông tin mở khóa, ký hợp đồng kinh tế và nộp biên bản bàn giao để tăng sao uy tín.");
                 return new AiAssistantReply
@@ -666,7 +668,7 @@ namespace SanGiaoDichTrungGian.Services
             }
             else
             {
-                sb.AppendLine("Xin chào! Tôi là **Trợ Lý AI ALMIS** — trợ lý chuyên biệt hướng dẫn sử dụng sàn đấu thầu & thanh lý tài sản doanh nghiệp.");
+                sb.AppendLine("Xin chào! Tôi là **Trợ Lý AI ALMIS** — trợ lý chuyên biệt hướng dẫn sử dụng hệ thống đấu giá thanh lý tài sản doanh nghiệp.");
             }
 
             sb.AppendLine();
@@ -725,7 +727,7 @@ namespace SanGiaoDichTrungGian.Services
                 actions.Add(new AiActionLink { Label = "Đăng nhập ngay", Url = "/Account/Login" });
             else
                 actions.Add(new AiActionLink { Label = $"Mở Phòng #{room.MaPhien}", Url = $"/Auction/Room/{room.MaPhien}" });
-            actions.Add(new AiActionLink { Label = "Về Sảnh Đấu Thầu", Url = "/Auction" });
+            actions.Add(new AiActionLink { Label = "Về Sảnh Đấu Giá", Url = "/Auction" });
 
             return new AiAssistantReply
             {
@@ -773,7 +775,7 @@ namespace SanGiaoDichTrungGian.Services
             {
                 Answer = sb.ToString().Trim(),
                 Actions = ctx.User == null
-                    ? new List<AiActionLink> { new() { Label = "Đăng nhập để vào phòng", Url = "/Account/Login" }, new() { Label = "Sảnh Đấu Thầu", Url = "/Auction" } }
+                    ? new List<AiActionLink> { new() { Label = "Đăng nhập để vào phòng", Url = "/Account/Login" }, new() { Label = "Sảnh Đấu Giá", Url = "/Auction" } }
                     : BuildDefaultActions(ctx),
                 Suggestions = new List<string>
                 {
@@ -881,8 +883,8 @@ namespace SanGiaoDichTrungGian.Services
         {
             var sb = new StringBuilder();
             sb.AppendLine("**Cách tìm kiếm & lọc phiên đấu giá trên ALMIS:**");
-            sb.AppendLine("• **Menu thanh bên trái**: Bấm nhanh vào **Sảnh Đấu Thầu** (tất cả), **Đang Diễn Ra** (mở gõ búa ngay) hoặc **Hẹn Giờ** (phiên sắp mở).");
-            sb.AppendLine("• **Trên Sảnh Đấu Thầu (`/Auction`)**: Có ô tìm kiếm theo tên tài sản và bộ lọc theo nhóm **Xe công vụ / Vận tải**, **Thiết bị CNTT & Văn phòng**, **Máy móc & Tài sản khác**.");
+            sb.AppendLine("• **Menu thanh bên trái**: Bấm nhanh vào **Sảnh Đấu Giá** (tất cả), **Đang Diễn Ra** (mở gõ búa ngay) hoặc **Hẹn Giờ** (phiên sắp mở).");
+            sb.AppendLine("• **Trên Sảnh Đấu Giá (`/Auction`)**: Có ô tìm kiếm theo tên tài sản và bộ lọc theo nhóm **Xe công vụ / Vận tải**, **Thiết bị CNTT & Văn phòng**, **Máy móc & Tài sản khác**.");
 
             return new AiAssistantReply
             {
@@ -906,10 +908,10 @@ namespace SanGiaoDichTrungGian.Services
             {
                 return new AiAssistantReply
                 {
-                    Answer = "Hiện tại chưa có phiên đấu giá nào đang diễn ra trực tuyến trên sàn. Bạn có thể kiểm tra mục **Hẹn Giờ** ở Sảnh Đấu Thầu hoặc tự **Lập Đề Xuất Thanh Lý** tài sản mới!",
+                    Answer = "Hiện tại chưa có phiên đấu giá nào đang diễn ra trực tuyến trên sàn. Bạn có thể kiểm tra mục **Hẹn Giờ** ở Sảnh Đấu Giá hoặc tự **Lập Đề Xuất Thanh Lý** tài sản mới!",
                     Actions = new List<AiActionLink>
                     {
-                        new() { Label = "Mở Sảnh Đấu Thầu", Url = "/Auction" },
+                        new() { Label = "Mở Sảnh Đấu Giá", Url = "/Auction" },
                         new() { Label = "Lập Đề Xuất Mới", Url = "/Auction/Create" }
                     },
                     Suggestions = GetDefaultSuggestions(ctx)
@@ -1004,7 +1006,7 @@ namespace SanGiaoDichTrungGian.Services
         {
             var sb = new StringBuilder();
             sb.AppendLine("**Hướng dẫn tham gia đấu giá trực tuyến (SignalR) trên ALMIS:**");
-            sb.AppendLine("1. **Đăng nhập** tài khoản, vào **Sảnh Đấu Thầu** (`/Auction`) hoặc mục **Đang Diễn Ra**, chọn tài sản và bấm **Vào Phòng Đấu Giá**.");
+            sb.AppendLine("1. **Đăng nhập** tài khoản, vào **Sảnh Đấu Giá** (`/Auction`) hoặc mục **Đang Diễn Ra**, chọn tài sản và bấm **Vào Phòng Đấu Giá**.");
             sb.AppendLine("2. Kiểm tra badge xanh **SignalR Đã Kết Nối**, xem khung **Live Camera** (nếu chủ tài sản đang phát) và mức **Điểm Tín Nhiệm yêu cầu**.");
             sb.AppendLine("3. Nhập số tiền `>= Giá hiện tại + Bước giá tối thiểu` (hoặc dùng nút `+100K`, `+500K`, `+1 Triệu`, `+5 Triệu`) -> bấm **Gõ Búa Đặt Giá**.");
             sb.AppendLine();
@@ -1015,7 +1017,7 @@ namespace SanGiaoDichTrungGian.Services
                 Answer = sb.ToString().Trim(),
                 Actions = new List<AiActionLink>
                 {
-                    new() { Label = "Xem Sảnh Đấu Thầu", Url = "/Auction" },
+                    new() { Label = "Xem Sảnh Đấu Giá", Url = "/Auction" },
                     new() { Label = "Phiên Đang Diễn Ra", Url = "/Auction?hinhThuc=DANG_DIEN_RA" }
                 },
                 Suggestions = new List<string>
@@ -1066,7 +1068,7 @@ namespace SanGiaoDichTrungGian.Services
             sb.AppendLine("**Cơ chế Điểm Tín Nhiệm đối tác (thang `1 – 7 ⭐`):**");
             sb.AppendLine("• **Mặc định ban đầu**: Mỗi tài khoản mới được cấp **`5/7 ⭐`** — đủ tham gia đa số phiên thông thường.");
             sb.AppendLine("• **Cộng điểm (`+1 ⭐`, tối đa `7/7 ⭐`)**: Khi thắng đấu giá, ký hợp đồng chuyển khoản đúng hẹn và được Hội đồng duyệt **Biên bản bàn giao nghiệm thu**.");
-            sb.AppendLine("• **Phạt trừ nặng (`-3 ⭐` hoặc hạ về `1/7 ⭐`)**: Nếu thắng đấu giá nhưng **bùng kèo / từ chối nhận tài sản** -> bị hạ điểm, khóa quyền đặt giá ở các phiên yêu cầu cao hơn.");
+            sb.AppendLine("• **Phạt trừ cố định (`-2 ⭐` / lần vi phạm)**: Nếu vi phạm cam kết sau đấu giá (bên thắng bỏ nhận hàng hoặc bên bán giao sai hồ sơ) -> Hội đồng kiểm tra minh chứng, trừ **`-2 ⭐`** (xuống `<= 2 ⭐` hoặc vi phạm 2 lần sẽ tự khóa vào Blacklist).");
 
             if (ctx.User != null)
             {
@@ -1080,7 +1082,7 @@ namespace SanGiaoDichTrungGian.Services
                 Actions = new List<AiActionLink>
                 {
                     new() { Label = "Xem Hồ Sơ Cá Nhân", Url = "/Account/Profile" },
-                    new() { Label = "Xem Sảnh Đấu Thầu", Url = "/Auction" }
+                    new() { Label = "Xem Sảnh Đấu Giá", Url = "/Auction" }
                 },
                 Suggestions = new List<string>
                 {
@@ -1096,9 +1098,9 @@ namespace SanGiaoDichTrungGian.Services
             var sb = new StringBuilder();
             sb.AppendLine("**Quy trình sau khi phiên đấu giá kết thúc (Không phí sàn • Không ví ảo • Không COD):**");
             sb.AppendLine("1. **Mở khóa danh tính & Bảng xếp hạng**: Hết giờ, hệ thống mở khóa SĐT/Email người thắng kèm **Bảng xếp hạng đối tác từ cao xuống thấp** cho Chủ tài sản & Hội đồng.");
-            sb.AppendLine("2. **Ký hợp đồng & Thanh toán ngoài hệ thống**: Hai doanh nghiệp đối chiếu hồ sơ, ký hợp đồng kinh tế và chuyển khoản ngân hàng trực tiếp.");
-            sb.AppendLine("3. **Nộp Biên bản Bàn Giao (`/Auction/Delivery/{id}`)**: Tải lên ảnh **biên bản bàn giao có chữ ký** + ảnh nghiệm thu thực tế để Hội đồng xác nhận hoàn tất và cộng **`+1 ⭐`** tín nhiệm.");
-            sb.AppendLine("4. **Cơ chế Hạng 2 (Runner-up)**: Nếu người thắng Hạng 1 bùng kèo, Chủ tài sản hoặc Hội đồng bấm nút **Chuyển quyền thắng sang Hạng 2**, đồng thời hạ tín nhiệm người vi phạm về **`1/7 ⭐`**.");
+            sb.AppendLine("2. **Ký hợp đồng & Thanh toán ngoài hệ thống**: Xem/in **Hợp đồng điện tử** (`/Auction/Contract/{id}`), chuyển khoản ngân hàng B2B và tải bản scan Hợp đồng đã ký tại trang Bàn Giao.");
+            sb.AppendLine("3. **Nộp Biên bản Bàn Giao & Khiếu nại (`/Auction/Delivery/{id}`)**: Tải lên biên bản bàn giao có chữ ký hoặc chứng từ khiếu nại 2 chiều để Hội đồng duyệt **`+1 ⭐`** hoặc phạt **`-2 ⭐`** bên vi phạm.");
+            sb.AppendLine("4. **Cơ chế Hạng 2 (Runner-up)**: Nếu người thắng Hạng 1 bùng kèo, Chủ tài sản hoặc Hội đồng bấm nút **Chuyển quyền thắng sang Hạng 2**, đồng thời trừ **`-2 ⭐`** người vi phạm.");
 
             return new AiAssistantReply
             {
@@ -1106,7 +1108,7 @@ namespace SanGiaoDichTrungGian.Services
                 Actions = new List<AiActionLink>
                 {
                     new() { Label = "Hồ Sơ Tài Sản Của Tôi", Url = "/Auction/MyAuctions" },
-                    new() { Label = "Sảnh Đấu Thầu", Url = "/Auction" }
+                    new() { Label = "Sảnh Đấu Giá", Url = "/Auction" }
                 },
                 Suggestions = new List<string>
                 {
@@ -1124,7 +1126,7 @@ namespace SanGiaoDichTrungGian.Services
             sb.AppendLine("• **Đăng ký & OTP (`/Account/Register`)**: Nhập thông tin, hệ thống gửi mã OTP qua Email để kích hoạt tài khoản và cấp mặc định **5/7 ⭐**.");
             sb.AppendLine("• **Quên mật khẩu (`/Account/ForgotPassword`)**: Bấm link *Quên mật khẩu?* ngay dưới ô mật khẩu ở màn hình Đăng nhập để nhận liên kết khôi phục qua email.");
             sb.AppendLine("• **Cập nhật thông tin (`/Account/RequestProfileUpdate`)**: Gửi yêu cầu sửa CCCD/ngân hàng để Admin phê duyệt.");
-            sb.AppendLine("• **Phân quyền (RBAC)**: Gồm **USER** (Cán bộ lập đề xuất / Đối tác đấu thầu), **MODERATOR** (Hội đồng thẩm định duyệt tài sản & nghiệm thu) và **ADMIN** (Quản trị & phân quyền tại mục **Hội Đồng**).");
+            sb.AppendLine("• **Phân quyền (RBAC)**: Gồm **USER** (Cán bộ lập đề xuất / Đối tác tham gia đấu giá), **MODERATOR** (Hội đồng thẩm định duyệt tài sản & nghiệm thu) và **ADMIN** (Quản trị & phân quyền tại mục **Hội Đồng**).");
 
             var actions = new List<AiActionLink>();
             if (ctx.User == null)
@@ -1152,7 +1154,7 @@ namespace SanGiaoDichTrungGian.Services
         {
             var sb = new StringBuilder();
             sb.AppendLine("**Giới thiệu Hệ thống ALMIS:**");
-            sb.AppendLine("ALMIS (*Asset Liquidation & Management Information System*) là hệ thống thông tin quản lý đấu thầu thanh lý tài sản và đánh giá năng lực đối tác trong doanh nghiệp.");
+            sb.AppendLine("ALMIS (*Asset Liquidation & Management Information System*) là hệ thống thông tin quản lý đấu giá thanh lý tài sản và đánh giá tín nhiệm đối tác trong doanh nghiệp.");
             sb.AppendLine("• **Công nghệ**: ASP.NET Core 8.0 MVC, SignalR (WebSockets thời gian thực), WebRTC Live Camera và Entity Framework Core + SQL Server.");
             sb.AppendLine("• **Luồng khép kín**: Lập hồ sơ pháp lý -> Hội đồng thẩm định 2 cấp -> Đấu giá SignalR ẩn danh + Anti-Sniping `+45s` + Live Camera -> Bàn giao nghiệm thu & Điểm Tín Nhiệm `1–7 ⭐`.");
 
@@ -1168,7 +1170,7 @@ namespace SanGiaoDichTrungGian.Services
         {
             var actions = new List<AiActionLink>
             {
-                new() { Label = "Sảnh Đấu Thầu", Url = "/Auction" },
+                new() { Label = "Sảnh Đấu Giá", Url = "/Auction" },
                 new() { Label = "Lập Đề Xuất", Url = "/Auction/Create" }
             };
             if (ctx.User == null)

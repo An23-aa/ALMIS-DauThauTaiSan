@@ -156,7 +156,7 @@
                             <div class="v22-panel p-3">
                                 <span class="text-muted small d-block mb-1"><i class="bi bi-journal-check text-warning me-1"></i> Quy định tuân thủ hệ thống thông tin:</span>
                                 <p class="small text-muted mb-0">
-                                    Mọi hoạt động gửi đề xuất thanh lý, tham gia trả giá đấu thầu và xác nhận biên bản bàn giao tài sản đều được lưu vết kiểm toán phục vụ công tác thanh tra, báo cáo Ban Giám đốc.
+                                    Mọi hoạt động gửi đề xuất thanh lý, tham gia trả giá đấu giá và xác nhận biên bản bàn giao tài sản đều được lưu vết kiểm toán phục vụ công tác thanh tra, báo cáo Ban Giám đốc.
                                 </p>
                             </div>
                         </div>
@@ -172,7 +172,7 @@
                              style="width: 68px; height: 68px; background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.35);">
                             <i class="bi bi-building text-gold-pure fs-1"></i>
                         </div>
-                        <h5 class="fw-bold text-white">Sảnh Đấu Thầu & Thanh Lý</h5>
+                        <h5 class="fw-bold text-white">Sảnh Đấu Giá & Thanh Lý</h5>
                         <p class="text-muted small mb-4">Khám phá các danh mục tài sản doanh nghiệp đang mở đấu giá công khai theo thời gian thực.</p>
                         <a asp-controller="Auction" asp-action="Index" class="btn v22-btn-ghost rounded-pill mt-auto py-2">
                             <i class="bi bi-grid-1x2-fill me-1 text-warning"></i> Vào Sảnh Đấu Giá
@@ -191,6 +191,54 @@
                             <i class="bi bi-plus-circle-fill me-1"></i> Lập Đề Xuất Mới
                         </a>
                     </div>
+                </div>
+            </div>
+            <!-- LỊCH SỬ BIẾN ĐỘNG ĐIỂM TÍN NHIỆM -->
+            @{
+                var trustHistory = ViewBag.TrustHistory as List<SanGiaoDichTrungGian.Models.LichSuTinNhiem> ?? new List<SanGiaoDichTrungGian.Models.LichSuTinNhiem>();
+            }
+            <div class="card v22-card v22-card-static overflow-hidden mt-4">
+                <div class="card-header v22-header-bar p-4 d-flex justify-content-between align-items-center">
+                    <h5 class="fw-bold text-white mb-0"><i class="bi bi-clock-history text-warning me-2"></i>Lịch Sử Biến Động Điểm Tín Nhiệm</h5>
+                    <span class="badge badge-gold-outline px-3 py-1 rounded-pill">Audit Trail</span>
+                </div>
+                <div class="card-body p-0">
+                    @if (!trustHistory.Any())
+                    {
+                        <div class="p-4 text-center text-muted small">
+                            Tài khoản đang ở mức điểm khởi tạo <strong>@trustScore/7 ⭐</strong>. Khi hoàn tất giao dịch hoặc có điều chỉnh từ Hội đồng, nhật ký kiểm toán sẽ hiển thị tại đây.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0 small">
+                                <thead>
+                                    <tr>
+                                        <th>Thời gian</th>
+                                        <th>Biến động</th>
+                                        <th>Loại</th>
+                                        <th>Lý do ghi nhận</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var h in trustHistory)
+                                    {
+                                        <tr>
+                                            <td class="text-muted">@h.ThoiGian.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                            <td>
+                                                <span class="badge @(h.ChenhLech > 0 ? "bg-success" : (h.ChenhLech < 0 ? "bg-danger" : "bg-secondary"))">
+                                                    @h.DiemCu ⭐ → @h.DiemMoi ⭐
+                                                </span>
+                                            </td>
+                                            <td><code class="text-warning">@h.LoaiBienDong</code></td>
+                                            <td class="text-white">@h.LyDo</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
                 </div>
             </div>
         </div>

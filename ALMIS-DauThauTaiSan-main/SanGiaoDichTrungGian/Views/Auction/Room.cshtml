@@ -7,6 +7,11 @@
     bool canBroadcastLive = isAuthenticated && (Model.IsSeller || Model.IsAdminOrMod);
     bool canSeeFullIdentity = !isRunning && (Model.IsSeller || Model.IsAdminOrMod);
 
+    string fallbackSvg = "/images/asset-placeholder.svg";
+    string mainImageUrl = !string.IsNullOrWhiteSpace(Model.Phien.HinhAnhDaiDien)
+        ? Model.Phien.HinhAnhDaiDien
+        : (Model.Phien.DanhSachHinhAnhList.FirstOrDefault() ?? fallbackSvg);
+
     string MaskName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name)) return "Đối tác ẩn danh";
@@ -22,7 +27,7 @@
         <div class="d-flex flex-wrap align-items-center gap-2">
             <a asp-action="Index" class="btn btn-sm rounded-pill px-3 fw-bold d-inline-flex align-items-center gap-2"
                style="background: rgba(212, 175, 55, 0.14); color: #FDE047; border: 1px solid rgba(212, 175, 55, 0.35);">
-                <i class="bi bi-grid-1x2-fill"></i> Sảnh Đấu Thầu
+                <i class="bi bi-grid-1x2-fill"></i> Sảnh Đấu Giá
             </a>
             <i class="bi bi-chevron-right text-warning small"></i>
             <span class="badge rounded-pill px-3 py-2 fw-bold"
@@ -43,11 +48,12 @@
                 if (Model.Phien.AnhGiayToKiemDinhList.Count == 1)
                 {
                     var singleDoc = Model.Phien.AnhGiayToKiemDinhList[0];
+                    var singleDocUrl = SanGiaoDichTrungGian.Controllers.AuctionController.BuildDocLink(Model.Phien.MaPhien, singleDoc);
                     <div class="btn-group btn-group-sm">
-                        <a href="@singleDoc" target="_blank" class="btn btn-outline-success rounded-start-pill px-3">
+                        <a href="@singleDocUrl" target="_blank" class="btn btn-outline-success rounded-start-pill px-3">
                             <i class="bi bi-file-earmark-check-fill me-1"></i> Xem Cà Vẹt / Giấy Kiểm Định
                         </a>
-                        <a href="@singleDoc" download class="btn btn-success rounded-end-pill px-2" title="Tải tệp giấy tờ xuống">
+                        <a href="@singleDocUrl" download class="btn btn-success rounded-end-pill px-2" title="Tải tệp giấy tờ xuống">
                             <i class="bi bi-download"></i>
                         </a>
                     </div>
@@ -171,10 +177,10 @@
 
                 <!-- THẺ HÌNH ẢNH & MÔ TẢ TÀI SẢN -->
                 <div class="v22-card overflow-hidden mb-4">
-                    <div class="position-relative" style="height: 430px; background-color: #04070D;">
-                        <img id="mainProductImage" src="@(string.IsNullOrEmpty(Model.Phien.HinhAnhDaiDien) ? "https://placehold.co/800x600?text=San+Pham" : Model.Phien.HinhAnhDaiDien)"
+                    <div class="position-relative" style="height: 430px; background: radial-gradient(circle at center, #0F172A 0%, #04070D 100%);">
+                        <img id="mainProductImage" src="@mainImageUrl"
                              class="w-100 h-100 object-fit-contain" alt="@Model.Phien.TieuDe"
-                             onerror="this.src='https://placehold.co/800x600?text=San+Pham';">
+                             onerror="this.onerror=null;this.src='@fallbackSvg';">
 
                         @if (Model.Phien.DanhSachVideoList.Count > 0)
                         {
@@ -202,7 +208,8 @@
                             <div class="d-flex gap-2 overflow-auto py-1">
                                 @foreach (var imgUrl in Model.Phien.DanhSachHinhAnhList)
                                 {
-                                    <img src="@imgUrl" class="rounded-3 border border-2 border-warning border-opacity-25"
+                                    <img src="@imgUrl" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='@fallbackSvg';"
+                                         class="rounded-3 border border-2 border-warning border-opacity-25"
                                          style="width: 80px; height: 60px; object-fit: cover; cursor: pointer; transition: transform 0.2s;"
                                          onclick="changeMainImage('@imgUrl')"
                                          onmouseover="this.style.transform='scale(1.08)'"
@@ -294,19 +301,28 @@
                                                         <td class="text-center">
                                                             @if (isCurrentWinnerRow)
                                                             {
-                                                                <form asp-action="ActivateRunnerUp" method="post"
-                                                                      onsubmit="return confirm('Xác nhận đối tác @r.HoVaTen từ chối ký hợp đồng? Hệ thống sẽ hạ điểm tín nhiệm của đối tác này xuống 1 sao và chuyển quyền sang đối tác xếp hạng kế tiếp!');">
-                                                                    @Html.AntiForgeryToken()
-                                                                    <input type="hidden" name="maPhien" value="@Model.Phien.MaPhien" />
-                                                                    <input type="hidden" name="defaultedUserId" value="@r.MaNguoiDau" />
-                                                                    <button type="submit" class="btn btn-sm btn-danger rounded-pill fw-bold">
-                                                                        <i class="bi bi-arrow-repeat me-1"></i>Bỏ thầu → Chuyển Hạng 2
-                                                                    </button>
-                                                                </form>
+                                                                @if (Model.IsAdminOrMod && !Model.IsSeller)
+                                                                {
+                                                                    <form asp-action="ActivateRunnerUp" method="post"
+                                                                          onsubmit="return confirm('Xác nhận đối tác @r.HoVaTen vi phạm / từ chối ký hợp đồng? Hệ thống sẽ trừ cố định -2 ⭐ và chuyển quyền sang đối tác Hạng 2!');">
+                                                                        @Html.AntiForgeryToken()
+                                                                        <input type="hidden" name="maPhien" value="@Model.Phien.MaPhien" />
+                                                                        <input type="hidden" name="defaultedUserId" value="@r.MaNguoiDau" />
+                                                                        <button type="submit" class="btn btn-sm btn-danger rounded-pill fw-bold">
+                                                                            <i class="bi bi-arrow-repeat me-1"></i>Duyệt Chuyển Hạng 2 (-2 ⭐)
+                                                                        </button>
+                                                                    </form>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <a asp-action="Delivery" asp-route-id="@Model.Phien.MaPhien" class="btn btn-sm btn-outline-warning rounded-pill fw-bold">
+                                                                        <i class="bi bi-file-earmark-text me-1"></i>Bàn Giao / Đề Nghị Chuyển Hạng 2
+                                                                    </a>
+                                                                }
                                                             }
                                                             else if (r.DaHuyQuyen)
                                                             {
-                                                                <span class="small text-danger fst-italic">Đã hạ 1 ⭐</span>
+                                                                <span class="small text-danger fst-italic">Đã bị hủy quyền (-2 ⭐)</span>
                                                             }
                                                             else
                                                             {
@@ -551,8 +567,9 @@
                     <div class="d-flex flex-column gap-3">
                         @for (int i = 0; i < Model.Phien.AnhGiayToKiemDinhList.Count; i++)
                         {
-                            var docUrl = Model.Phien.AnhGiayToKiemDinhList[i];
-                            var docName = System.IO.Path.GetFileName(docUrl);
+                            var rawDoc = Model.Phien.AnhGiayToKiemDinhList[i];
+                            var docUrl = SanGiaoDichTrungGian.Controllers.AuctionController.BuildDocLink(Model.Phien.MaPhien, rawDoc);
+                            var docName = System.IO.Path.GetFileName(rawDoc);
                             <div class="card bg-secondary bg-opacity-25 border-0 rounded-3 p-3 text-white">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <span class="fw-bold text-warning"><i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Tài liệu @(i + 1): @docName</span>
@@ -565,7 +582,7 @@
                                         </a>
                                     </div>
                                 </div>
-                                @if (docUrl.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || docUrl.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) || docUrl.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || docUrl.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
+                                @if (rawDoc.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || rawDoc.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) || rawDoc.EndsWith(".png", StringComparison.OrdinalIgnoreCase) || rawDoc.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
                                 {
                                     <div class="text-center bg-black rounded-3 p-2">
                                         <img src="@docUrl" class="img-fluid rounded" style="max-height: 350px; object-fit: contain;" alt="@docName" />
@@ -704,6 +721,10 @@
 
     connection.on("ReceiveBidError", (message) => {
         alert(message);
+    });
+
+    connection.on("AuctionEnded", () => {
+        setTimeout(() => { window.location.reload(); }, 1000);
     });
 
     connection.on("ReceiveChatError", (message) => {

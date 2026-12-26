@@ -10,10 +10,43 @@ namespace SanGiaoDichTrungGian.Controllers
     public class AdminController : Controller
     {
         private readonly EscrowDbContext _context;
+        private readonly IWebHostEnvironment _env;
 
-        public AdminController(EscrowDbContext context)
+        public AdminController(EscrowDbContext context, IWebHostEnvironment env)
         {
             _context = context;
+            _env = env;
+        }
+
+        // GET: /Admin/KycDocument?requestId=1&side=front (Chỉ Admin mới có quyền xem ảnh CCCD trong vùng lưu trữ riêng tư)
+        [HttpGet]
+        public async Task<IActionResult> KycDocument(long requestId, string side = "front")
+        {
+            var req = await _context.YeuCauDoiThongTins.AsNoTracking().FirstOrDefaultAsync(y => y.MaYeuCau == requestId);
+            if (req == null) return NotFound();
+
+            string? rawPath = side.Equals("back", StringComparison.OrdinalIgnoreCase)
+                ? req.AnhCCCDMatSauMoi
+                : req.AnhCCCDMatTruocMoi;
+
+            if (string.IsNullOrWhiteSpace(rawPath)) return NotFound();
+
+            string fileName = Path.GetFileName(rawPath.Replace('\\', '/'));
+            string privateRoot = Path.GetFullPath(Path.Combine(_env.ContentRootPath, "Storage", "PrivateDocs", "kyc"));
+            string fullPath = Path.GetFullPath(Path.Combine(privateRoot, fileName));
+
+            if (!fullPath.StartsWith(privateRoot, StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(fullPath))
+                return NotFound();
+
+            string ext = Path.GetExtension(fullPath).ToLowerInvariant();
+            string contentType = ext switch
+            {
+                ".png" => "image/png",
+                ".webp" => "image/webp",
+                ".pdf" => "application/pdf",
+                _ => "image/jpeg"
+            };
+            return PhysicalFile(fullPath, contentType);
         }
 
         // GET: /Admin/ProfileRequests (Danh sách yêu cầu thay đổi thông tin định danh KYC)

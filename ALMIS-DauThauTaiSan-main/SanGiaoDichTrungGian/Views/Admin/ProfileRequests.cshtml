@@ -209,13 +209,13 @@
                                             <div class="d-flex gap-2">
                                                 @if (!string.IsNullOrEmpty(item.AnhCCCDMatTruocMoi))
                                                 {
-                                                    <a href="@item.AnhCCCDMatTruocMoi" target="_blank" class="btn btn-sm btn-outline-primary">
+                                                    <a asp-controller="Admin" asp-action="KycDocument" asp-route-requestId="@item.MaYeuCau" asp-route-side="front" target="_blank" class="btn btn-sm btn-outline-primary">
                                                         <i class="bi bi-image me-1"></i> Xem Mặt Trước
                                                     </a>
                                                 }
                                                 @if (!string.IsNullOrEmpty(item.AnhCCCDMatSauMoi))
                                                 {
-                                                    <a href="@item.AnhCCCDMatSauMoi" target="_blank" class="btn btn-sm btn-outline-primary">
+                                                    <a asp-controller="Admin" asp-action="KycDocument" asp-route-requestId="@item.MaYeuCau" asp-route-side="back" target="_blank" class="btn btn-sm btn-outline-primary">
                                                         <i class="bi bi-image me-1"></i> Xem Mặt Sau
                                                     </a>
                                                 }
